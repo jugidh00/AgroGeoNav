@@ -1,16 +1,16 @@
+<script setup lang="ts">
+import ArcgisMap from '../components/map/ArcgisMap.vue';
+</script>
+
 <template>
   <main class="map-view">
-    <section>
-      <h1>Map View</h1>
-      <p>MVP cartografico en preparacion.</p>
-    </section>
+    <ArcgisMap />
   </main>
 </template>
 
 <style scoped>
 .map-view {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
+  width: 100%;
+  height: 100%;
 }
 </style>

@@ -1,0 +1,57 @@
+import { shallowRef, ref } from 'vue';
+import type Map from '@arcgis/core/Map';
+import type MapView from '@arcgis/core/views/MapView';
+
+import { createMap } from '../services/arcgis/createMap';
+
+export function useArcgisMap() {
+    const mapContainer = ref<HTMLDivElement | null>(null);
+
+    const map = shallowRef<Map | null>(null);
+    const view = shallowRef<MapView | null>(null);
+
+    const loading = ref(false);
+    const error = ref<String | null>(null);
+
+    async function initialize() {
+        if(!mapContainer.value)  {
+            error.value = 'No existe el contenedor del mapa.'
+            return;
+        }
+
+        loading.value = true;
+        error.value = null;
+
+        try {
+            const result = createMap(mapContainer.value);
+
+            map.value = result.map;
+            view.value = result.view;
+
+            await view.value.when();
+        } catch(err) {
+            error.value = err instanceof Error ? err.message : 'No se puedo inicializar el mapa.';
+        } finally {
+            loading.value = false;
+        }
+    }
+
+    function destroy() {
+        if(view.value) {
+            view.value.destroy();
+            view.value = null;
+        }
+
+        map.value= null;
+    }
+
+    return {
+        mapContainer,
+        map,
+        view,
+        loading,
+        error,
+        initialize,
+        destroy,
+    };
+}
