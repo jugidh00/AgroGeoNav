@@ -12,6 +12,7 @@ export function useArcgisMap() {
 
     const loading = ref(false);
     const error = ref<String | null>(null);
+    const basemapWarning = ref<String | null>(null)
 
     async function initialize() {
         if(!mapContainer.value)  {
@@ -21,14 +22,23 @@ export function useArcgisMap() {
 
         loading.value = true;
         error.value = null;
+        basemapWarning.value = null;
 
         try {
-            const result = createMap(mapContainer.value);
+            const result = await createMap(mapContainer.value);
 
             map.value = result.map;
             view.value = result.view;
+            basemapWarning.value = result.basemapWarning;
 
             await view.value.when();
+
+            if (result.basemapLoaded) {
+                console.info('El mapa base oficial de ArcGIS se ha cargado correctamente.');
+            } 
+            else if (result.basemapWarning) {
+                console.warn(result.basemapWarning);
+            }
         } catch(err) {
             error.value = err instanceof Error ? err.message : 'No se puedo inicializar el mapa.';
         } finally {
@@ -51,6 +61,7 @@ export function useArcgisMap() {
         view,
         loading,
         error,
+        basemapWarning,
         initialize,
         destroy,
     };

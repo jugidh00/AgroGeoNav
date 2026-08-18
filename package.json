@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@arcgis/core": "^5.1.14",
+    "@arcgis/map-components": "^5.1.16",
     "vue": "^3.4.35"
   },
   "devDependencies": {
