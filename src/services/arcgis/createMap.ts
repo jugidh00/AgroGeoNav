@@ -5,6 +5,8 @@ import '@arcgis/map-components/components/arcgis-legend';
 
 import { initialMapViewConfig } from '../../config/mapConfig';
 import { configureArcgis } from './configureArcgis';
+import { createAreaSelectionLayer } from './createAreaSelectionLayer';
+import { createAreaSelectionSketch } from './createAreaSelectionSketch';
 import { createBaseMap } from './createBaseMap';
 import { createSigpacRecintosLayer } from './createSigpacRecintosLayer';
 
@@ -20,10 +22,11 @@ export async function createMap(container: HTMLDivElement) {
         };
     
     const recintosLayer = createSigpacRecintosLayer();
+    const areaSelectionLayer = createAreaSelectionLayer();
     
     const map = new Map({
         basemap: basemapResult.basemap ?? undefined,
-        layers: [recintosLayer],
+        layers: [recintosLayer, areaSelectionLayer],
     });
 
     const view = new MapView({
@@ -42,6 +45,12 @@ export async function createMap(container: HTMLDivElement) {
     legend.view = view;
     view.ui.add(legend, 'bottom-right');
 
+    const areaSelectionSketch = createAreaSelectionSketch({
+        view,
+        layer: areaSelectionLayer,
+    });
+    view.ui.add(areaSelectionSketch, 'top-right');
+    
     if (recintosLayer.fullExtent) {
         await view.goTo(
             recintosLayer.fullExtent.expand(1.1),
