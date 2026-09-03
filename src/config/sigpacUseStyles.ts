@@ -45,3 +45,17 @@ export const sigpacUseStyles = [
     color: [100, 100, 100, 0.45],
   },
 ] as const;
+
+export type SigpacUseStyle = (typeof sigpacUseStyles)[number];
+
+export function getSigpacUseStyle(useCode: string | null | undefined) {
+  if (!useCode) {
+    return null;
+  }
+
+  return sigpacUseStyles.find((style) => style.value === useCode) ?? null;
+}
+
+export function getSigpacUseDescription(useCode: string | null | undefined): string | null {
+  return getSigpacUseStyle(useCode)?.label ?? null;
+}
