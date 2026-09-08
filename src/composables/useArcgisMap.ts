@@ -11,8 +11,8 @@ export function useArcgisMap() {
     const view = shallowRef<MapView | null>(null);
 
     const loading = ref(false);
-    const error = ref<String | null>(null);
-    const basemapWarning = ref<String | null>(null)
+    const error = ref<string | null>(null);
+    const basemapWarning = ref<string | null>(null)
 
     async function initialize() {
         if(!mapContainer.value)  {

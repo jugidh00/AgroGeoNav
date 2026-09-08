@@ -1,36 +1,22 @@
-# arcgis-leon
+# ArcGIS Leon
 
-## Objetivo general del proyecto
+Aplicacion cartografica desarrollada con Vue 3, TypeScript, Vite y ArcGIS Maps SDK for JavaScript.
 
-Base inicial de un MVP cartografico construido con Vue 3, TypeScript, Vite y ArcGIS Maps SDK for JavaScript.
+## Funcionalidades actuales
 
-## Tecnologias
+- Visualizacion de mapa y mapa base de ArcGIS.
+- Seleccion espacial mediante poligono o rectangulo.
+- Consultas dinamicas de recintos a SIGPAC a partir de la zona seleccionada.
+- Filtrado espacial de los recintos recuperados.
+- Enriquecimiento de atributos mediante el servicio `recinfoparc`.
+- Visualizacion tematica por uso SIGPAC, con popup y leyenda.
 
-- Vue 3
-- TypeScript
-- Vite
-- ArcGIS Maps SDK for JavaScript (`@arcgis/core`)
+El siguiente paso preparara los recintos seleccionados para su uso como zonas de mision.
 
-## Comandos de instalacion
+## Comandos
 
 ```bash
 npm install
-npm install @arcgis/core
-Comandos de ejecucion
 npm run dev
 npm run build
-Estructura inicial
-public/
-  data/
-src/
-  components/
-    map/
-  config/
-  services/
-    arcgis/
-  types/
-  views/
-    MapView.vue
-  App.vue
-  main.ts
 ```
