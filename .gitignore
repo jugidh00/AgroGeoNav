@@ -13,6 +13,10 @@ dist-ssr
 *.local
 .env
 
+# Generated NDVI rasters
+sentinel_ndvi/outputs/
+__pycache__/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -23,3 +27,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Generated Sentinel-2 / NDVI files
+sentinel_ndvi/outputs/
+sentinel_ndvi/*.tif
+sentinel_ndvi/*.png
+sentinel_ndvi/__pycache__/
+*.tsbuildinfo

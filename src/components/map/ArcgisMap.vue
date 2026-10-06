@@ -2,8 +2,24 @@
 import { onMounted, onBeforeUnmount } from 'vue';
 
 import { useArcgisMap } from '../../composables/useArcgisMap';
+import MissionAreaPanel from './MissionAreaPanel.vue';
+import NdviLegend from './NdviLegend.vue';
+import NdviVisibilityControl from './NdviVisibilityControl.vue';
+import SigpacLegend from './SigpacLegend.vue';
 
-const { mapContainer, loading, basemapWarning, error, initialize, destroy} = useArcgisMap(); 
+const {
+  mapContainer,
+  loading,
+  basemapWarning,
+  error,
+  selectedMissionAreas,
+  ndviVisible,
+  initialize,
+  destroy,
+  removeMissionAreaFromMap,
+  clearMissionSelection,
+  setNdviVisible,
+} = useArcgisMap();
 
 onMounted(() => {
   void initialize();
@@ -42,6 +58,24 @@ onBeforeUnmount(() => {
     >
       {{ basemapWarning }}
     </div>
+
+    <MissionAreaPanel
+      v-if="selectedMissionAreas.length > 0"
+      class="arcgis-map__mission"
+      :mission-areas="selectedMissionAreas"
+      @remove="removeMissionAreaFromMap"
+      @clear="clearMissionSelection"
+    />
+
+    <NdviVisibilityControl
+      v-if="!error"
+      class="arcgis-map__ndvi-control"
+      :model-value="ndviVisible"
+      @update:model-value="setNdviVisible"
+    />
+
+    <NdviLegend v-if="!error" class="arcgis-map__ndvi-legend" />
+    <SigpacLegend v-if="!error" class="arcgis-map__sigpac-legend" />
   </div>
 </template>
 
@@ -92,5 +126,40 @@ onBeforeUnmount(() => {
   color: #7a4f01;
   font-size: 0.875rem;
   line-height: 1.4;
+}
+
+.arcgis-map__mission {
+  position: absolute;
+  z-index: 1;
+  bottom: 1rem;
+  left: 1rem;
+}
+
+.arcgis-map__ndvi-control {
+  position: absolute;
+  z-index: 1;
+  top: 1rem;
+  left: 1rem;
+}
+
+.arcgis-map__ndvi-legend {
+  position: absolute;
+  z-index: 1;
+  right: 1rem;
+  bottom: 1rem;
+}
+
+.arcgis-map__sigpac-legend {
+  position: absolute;
+  z-index: 1;
+  right: 1rem;
+  bottom: 8.2rem;
+}
+
+@media (max-width: 40rem) {
+  .arcgis-map__ndvi-legend { right: .5rem; bottom: .5rem; }
+  .arcgis-map__sigpac-legend { right: .5rem; bottom: 7.7rem; }
+  .arcgis-map__mission { bottom: .5rem; left: .5rem; }
+  .arcgis-map__ndvi-control { top: .5rem; left: .5rem; }
 }
 </style>

@@ -1,6 +1,14 @@
 export function createSigpacRecintosPopupTemplate() {
   return {
     title: 'Recinto SIGPAC {poligono}/{parcela}/{recinto}',
+    actions: [
+      {
+        type: 'button' as const,
+        id: 'select-mission-area',
+        title: 'Añadir a misión',
+        icon: 'plus' as const,
+      },
+    ],
     content: [
       {
         type: 'fields',
