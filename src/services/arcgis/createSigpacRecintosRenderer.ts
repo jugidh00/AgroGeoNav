@@ -2,14 +2,30 @@ import UniqueValueRenderer from '@arcgis/core/renderers/UniqueValueRenderer';
 import SimpleFillSymbol from '@arcgis/core/symbols/SimpleFillSymbol';
 import SimpleLineSymbol from '@arcgis/core/symbols/SimpleLineSymbol';
 
-import { sigpacUseStyles } from '../../config/sigpacUseStyles';
+import {
+  SIGPAC_FILL_OPACITY,
+  sigpacDefaultUseStyle,
+  sigpacOutlineStyle,
+  sigpacUseStyles,
+} from '../../config/sigpacUseStyles';
 
-function createRecintoSymbol(color: readonly number[]) {
+function colorWithOpacity(color: string): [number, number, number, number] {
+  const hex = color.slice(1);
+
+  return [
+    Number.parseInt(hex.slice(0, 2), 16),
+    Number.parseInt(hex.slice(2, 4), 16),
+    Number.parseInt(hex.slice(4, 6), 16),
+    SIGPAC_FILL_OPACITY,
+  ];
+}
+
+function createRecintoSymbol(color: string) {
   return new SimpleFillSymbol({
-    color: [...color],
+    color: colorWithOpacity(color),
     outline: new SimpleLineSymbol({
-      color: [60, 60, 60, 0.8],
-      width: 1,
+      color: sigpacOutlineStyle.color,
+      width: sigpacOutlineStyle.width,
     }),
   });
 }
@@ -17,8 +33,8 @@ function createRecintoSymbol(color: readonly number[]) {
 export function createSigpacRecintosRenderer(): UniqueValueRenderer {
   return new UniqueValueRenderer({
     field: 'uso_sigpac',
-    defaultLabel: 'Otros usos',
-    defaultSymbol: createRecintoSymbol([180, 180, 180, 0.4]),
+    defaultLabel: sigpacDefaultUseStyle.label,
+    defaultSymbol: createRecintoSymbol(sigpacDefaultUseStyle.color),
     uniqueValueInfos: sigpacUseStyles.map((use) => ({
       value: use.value,
       label: use.label,

@@ -4,7 +4,7 @@ export interface BasemapStyleConfig {
 }
 
 export const initialBasemapStyleConfig: BasemapStyleConfig = {
-  id: 'arcgis/topographic',
+  id: 'arcgis/imagery',
   language: 'es',
 };
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount } from 'vue';
+import { nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 
 import { useArcgisMap } from '../../composables/useArcgisMap';
 import MissionAreaPanel from './MissionAreaPanel.vue';
@@ -9,6 +9,7 @@ import SigpacLegend from './SigpacLegend.vue';
 
 const {
   mapContainer,
+  view,
   loading,
   basemapWarning,
   error,
@@ -20,6 +21,23 @@ const {
   clearMissionSelection,
   setNdviVisible,
 } = useArcgisMap();
+
+const ndviControlContainer = ref<HTMLDivElement | null>(null);
+
+watch(view, async (mapView) => {
+  if (!mapView) {
+    return;
+  }
+
+  await nextTick();
+
+  if (ndviControlContainer.value) {
+    mapView.ui.add(ndviControlContainer.value, {
+      position: 'top-left',
+      index: 1,
+    });
+  }
+});
 
 onMounted(() => {
   void initialize();
@@ -67,12 +85,15 @@ onBeforeUnmount(() => {
       @clear="clearMissionSelection"
     />
 
-    <NdviVisibilityControl
+    <div
       v-if="!error"
-      class="arcgis-map__ndvi-control"
-      :model-value="ndviVisible"
-      @update:model-value="setNdviVisible"
-    />
+      ref="ndviControlContainer"
+    >
+      <NdviVisibilityControl
+        :model-value="ndviVisible"
+        @update:model-value="setNdviVisible"
+      />
+    </div>
 
     <NdviLegend v-if="!error" class="arcgis-map__ndvi-legend" />
     <SigpacLegend v-if="!error" class="arcgis-map__sigpac-legend" />
@@ -135,13 +156,6 @@ onBeforeUnmount(() => {
   left: 1rem;
 }
 
-.arcgis-map__ndvi-control {
-  position: absolute;
-  z-index: 1;
-  top: 1rem;
-  left: 1rem;
-}
-
 .arcgis-map__ndvi-legend {
   position: absolute;
   z-index: 1;
@@ -160,6 +174,5 @@ onBeforeUnmount(() => {
   .arcgis-map__ndvi-legend { right: .5rem; bottom: .5rem; }
   .arcgis-map__sigpac-legend { right: .5rem; bottom: 7.7rem; }
   .arcgis-map__mission { bottom: .5rem; left: .5rem; }
-  .arcgis-map__ndvi-control { top: .5rem; left: .5rem; }
 }
 </style>

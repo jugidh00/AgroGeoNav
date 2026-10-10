@@ -1,50 +1,62 @@
+export const SIGPAC_FILL_OPACITY = 0.55;
+
+export const sigpacOutlineStyle = {
+  color: '#111827',
+  width: 1.3,
+} as const;
+
 export const sigpacUseStyles = [
   {
     value: 'PS',
     label: 'Pastizal',
-    color: [128, 200, 90, 0.45],
+    color: '#648FFF',
   },
   {
     value: 'PR',
     label: 'Pasto arbustivo',
-    color: [170, 190, 80, 0.45],
+    color: '#785EF0',
   },
   {
     value: 'MT',
     label: 'Matorral',
-    color: [180, 150, 80, 0.45],
+    color: '#DC267F',
   },
   {
     value: 'FO',
     label: 'Forestal',
-    color: [50, 120, 70, 0.45],
+    color: '#001A72',
   },
   {
     value: 'TA',
     label: 'Tierras arables',
-    color: [220, 190, 100, 0.45],
+    color: '#FFB000',
   },
   {
     value: 'AG',
     label: 'Corrientes y superficies de agua',
-    color: [80, 160, 220, 0.55],
+    color: '#00A6D6',
   },
   {
     value: 'CA',
     label: 'Viales',
-    color: [130, 130, 130, 0.55],
+    color: '#6F6F6F',
   },
   {
     value: 'ZU',
     label: 'Zona urbana',
-    color: [200, 100, 100, 0.5],
+    color: '#FE6100',
   },
   {
     value: 'IM',
     label: 'Improductivos',
-    color: [100, 100, 100, 0.45],
+    color: '#252525',
   },
 ] as const;
+
+export const sigpacDefaultUseStyle = {
+  label: 'Otros usos',
+  color: '#B8B8B8',
+} as const;
 
 export type SigpacUseStyle = (typeof sigpacUseStyles)[number];
 

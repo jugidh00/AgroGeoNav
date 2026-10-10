@@ -62,9 +62,9 @@ export function createAreaSelectionSketch({
   sketch.hideSelectionToolsRectangleSelection = true;
 
   sketch.polygonSymbol = new SimpleFillSymbol({
-    color: [56, 189, 248, 0.18],
+    color: [96, 165, 250, 0.13],
     outline: new SimpleLineSymbol({
-      color: [3, 105, 161, 1],
+      color: '#2563EB',
       width: 2,
     }),
   });

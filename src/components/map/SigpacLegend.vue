@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
-import { sigpacUseStyles } from '../../config/sigpacUseStyles';
+import {
+  sigpacDefaultUseStyle,
+  sigpacOutlineStyle,
+  sigpacUseStyles,
+} from '../../config/sigpacUseStyles';
 
 const isOpen = ref(false);
 
-function colorToCss(color: readonly number[]) {
-  return `rgb(${color[0]} ${color[1]} ${color[2]} / ${color[3] ?? 1})`;
-}
 </script>
 
 <template>
@@ -23,12 +24,12 @@ function colorToCss(color: readonly number[]) {
     </button>
     <ul v-if="isOpen" class="sigpac-legend__list">
       <li v-for="use in sigpacUseStyles" :key="use.value">
-        <span class="sigpac-legend__swatch" :style="{ backgroundColor: colorToCss(use.color) }"></span>
+        <span class="sigpac-legend__swatch" :style="{ backgroundColor: use.color }"></span>
         <span>{{ use.label }}</span>
       </li>
       <li>
-        <span class="sigpac-legend__swatch" style="background-color: rgb(180 180 180 / 40%)"></span>
-        <span>Otros usos</span>
+        <span class="sigpac-legend__swatch" :style="{ backgroundColor: sigpacDefaultUseStyle.color }"></span>
+        <span>{{ sigpacDefaultUseStyle.label }}</span>
       </li>
     </ul>
   </aside>
@@ -41,5 +42,5 @@ function colorToCss(color: readonly number[]) {
 .sigpac-legend__toggle:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 .sigpac-legend__list { display: grid; gap: .35rem; margin: 0; padding: .1rem .7rem .7rem; list-style: none; }
 .sigpac-legend__list li { display: flex; align-items: center; gap: .45rem; }
-.sigpac-legend__swatch { width: .9rem; height: .9rem; border: 1px solid rgb(60 60 60 / 80%); border-radius: .15rem; }
+.sigpac-legend__swatch { width: .9rem; height: .9rem; border: 1px solid v-bind('sigpacOutlineStyle.color'); border-radius: .15rem; }
 </style>
