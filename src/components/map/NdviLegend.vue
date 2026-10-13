@@ -1,22 +1,27 @@
+<script setup lang="ts">
+import { NDVI_LEGEND_TICKS, ndviLegendGradient } from '../../config/ndviStyles';
+</script>
+
 <template>
-  <aside class="ndvi-legend" aria-label="Leyenda NDVI Sentinel-2">
+  <section class="ndvi-legend" aria-label="Leyenda NDVI Sentinel-2">
     <p class="ndvi-legend__title">NDVI · Sentinel-2</p>
     <div class="ndvi-legend__labels"><span>Menor NDVI</span><span>Mayor NDVI</span></div>
     <div class="ndvi-legend__ramp" aria-hidden="true"></div>
-    <div class="ndvi-legend__scale" aria-label="Escala NDVI de 0 a 1">
-      <span>0</span><span>0.2</span><span>0.4</span><span>0.6</span><span>0.8</span><span>1</span>
+    <div class="ndvi-legend__scale" aria-label="Escala NDVI de menos uno a uno">
+      <span v-for="tick in NDVI_LEGEND_TICKS" :key="tick">{{ tick }}</span>
     </div>
     <p class="ndvi-legend__resolution">Resolución Sentinel-2: 10 m</p>
-  </aside>
+  </section>
 </template>
 
 <style scoped>
-.ndvi-legend { width: 16rem; padding: .65rem .75rem; color: #374151; background: rgb(255 255 255 / 86%); border: 1px solid rgb(209 213 219 / 85%); border-radius: .625rem; box-shadow: 0 .15rem .6rem rgb(15 23 42 / 12%); font-size: .72rem; }
+.ndvi-legend { box-sizing: border-box; width: 14.25rem; max-width: 100%; padding: .55rem .65rem .65rem; color: var(--app-text-muted); border-top: 1px solid var(--app-border); font-size: .72rem; }
 p { margin: 0; }
-.ndvi-legend__title { color: #1f2937; font-size: .8rem; font-weight: 700; }
+.ndvi-legend__title { color: var(--app-text); font-size: .8rem; font-weight: 700; }
 .ndvi-legend__labels, .ndvi-legend__scale { display: flex; justify-content: space-between; gap: .25rem; }
-.ndvi-legend__labels { margin-top: .45rem; color: #4b5563; }
-.ndvi-legend__ramp { height: .55rem; margin-top: .28rem; border: 1px solid rgb(22 101 52 / 30%); border-radius: 999px; background: linear-gradient(90deg, #f59e0b 0%, #84cc16 50%, #166534 100%); }
-.ndvi-legend__scale { margin-top: .22rem; color: #6b7280; }
-.ndvi-legend__resolution { margin-top: .48rem; color: #6b7280; }
+.ndvi-legend__labels { margin-top: .35rem; color: var(--app-text-muted); }
+.ndvi-legend__ramp { height: .55rem; margin-top: .28rem; border: 1px solid rgb(22 101 52 / 30%); border-radius: 999px; background: v-bind(ndviLegendGradient); }
+.ndvi-legend__scale, .ndvi-legend__resolution { color: var(--app-text-muted); }
+.ndvi-legend__scale { margin-top: .22rem; }
+.ndvi-legend__resolution { margin-top: .4rem; }
 </style>

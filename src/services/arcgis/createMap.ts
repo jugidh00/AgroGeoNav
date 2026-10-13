@@ -54,15 +54,8 @@ export async function createMap(
     container: HTMLDivElement,
     options: CreateMapOptions = {},
 ) {
-    const arcgisConfigResult = configureArcgis();
-
-    const basemapResult = arcgisConfigResult.ok
-        ? await createBaseMap()
-        : {
-            basemap: null,
-            warning: arcgisConfigResult.warning,
-            loaded: false,
-        };
+    configureArcgis();
+    const basemapResult = await createBaseMap();
     
     const recintosLayer = createDynamicSigpacRecintosLayer();
     const areaSelectionLayer = createAreaSelectionLayer();

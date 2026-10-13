@@ -7,6 +7,11 @@ import RasterStretchRenderer from '@arcgis/core/renderers/RasterStretchRenderer'
 import MultipartColorRamp from '@arcgis/core/rest/support/MultipartColorRamp';
 import SimpleFillSymbol from '@arcgis/core/symbols/SimpleFillSymbol';
 
+import {
+  NDVI_COLOR_STOPS,
+  NDVI_LAYER_OPACITY,
+  NDVI_VALUE_RANGE,
+} from '../../config/ndviStyles';
 
 const NDVI_RASTER_BASE_URL = 'http://127.0.0.1:8000/rasters';
 
@@ -33,21 +38,17 @@ export function createNdviLayer({
   const titleReference = recinto ?? missionAreaId;
   const renderer = new RasterStretchRenderer({
     stretchType: 'min-max',
-    customStatistics: [{ min: -1, max: 1 }],
+    customStatistics: [{
+      min: NDVI_VALUE_RANGE.minimum,
+      max: NDVI_VALUE_RANGE.maximum,
+    }],
     dynamicRangeAdjustment: false,
     colorRamp: new MultipartColorRamp({
-      colorRamps: [
-        {
-          algorithm: 'hsv',
-          fromColor: '#f59e0b',
-          toColor: '#84cc16',
-        },
-        {
-          algorithm: 'hsv',
-          fromColor: '#84cc16',
-          toColor: '#166534',
-        },
-      ],
+      colorRamps: NDVI_COLOR_STOPS.slice(0, -1).map((fromColor, index) => ({
+        algorithm: 'lab-lch',
+        fromColor,
+        toColor: NDVI_COLOR_STOPS[index + 1],
+      })),
     }),
   });
 
@@ -55,7 +56,7 @@ export function createNdviLayer({
     id: `ndvi-${missionAreaId}`,
     title: `NDVI - Recinto ${titleReference}`,
     url: getNdviRasterUrl(filename),
-    opacity: 0.75,
+    opacity: NDVI_LAYER_OPACITY,
     legendEnabled: false,
     listMode: 'hide',
     renderer,

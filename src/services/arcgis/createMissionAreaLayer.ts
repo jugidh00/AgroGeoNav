@@ -7,9 +7,9 @@ import type { MissionArea } from '../../types/MissionArea';
 
 function createMissionAreaSymbol(): SimpleFillSymbol {
   return new SimpleFillSymbol({
-    color: [250, 204, 21, 0.2],
+    color: [49, 46, 129, 0.03],
     outline: new SimpleLineSymbol({
-      color: [161, 98, 7, 1],
+      color: '#312E81',
       width: 3,
     }),
   });

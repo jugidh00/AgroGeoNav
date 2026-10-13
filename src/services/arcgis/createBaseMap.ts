@@ -9,20 +9,6 @@ interface CreateBaseMapResult {
   loaded: boolean;
 }
 
-function getBasemapErrorMessage(error: unknown) {
-  const rawMessage = error instanceof Error ? error.message : String(error);
-
-  if (/api key|authentication|token|unauthorized|forbidden/i.test(rawMessage)) {
-    return 'No se pudo autenticar el mapa base de ArcGIS. El visor seguirá disponible.';
-  }
-
-  if (/network|fetch|failed|load/i.test(rawMessage)) {
-    return 'No se pudo cargar el mapa base de ArcGIS por un problema de red. El visor seguirá disponible.';
-  }
-
-  return 'No se pudo cargar el mapa base de ArcGIS. El visor seguirá disponible.';
-}
-
 export async function createBaseMap(): Promise<CreateBaseMapResult> {
   try {
     const basemap = new Basemap({
@@ -44,7 +30,7 @@ export async function createBaseMap(): Promise<CreateBaseMapResult> {
 
     return {
       basemap: null,
-      warning: getBasemapErrorMessage(error),
+      warning: 'No se pudo cargar el mapa base de ArcGIS. El visor seguirá disponible.',
       loaded: false,
     };
   }

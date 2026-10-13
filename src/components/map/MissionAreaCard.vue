@@ -3,7 +3,6 @@ import type { MissionArea } from '../../types/MissionArea';
 
 const props = defineProps<{
   missionArea: MissionArea;
-  showNdviHelp?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -12,8 +11,20 @@ const emit = defineEmits<{
 
 function formatSurface(surface: number | null) {
   return surface === null
-    ? 'Superficie no disponible'
+    ? null
     : `${surface.toLocaleString('es-ES', { maximumFractionDigits: 4 })} ha`;
+}
+
+function formatSlope(slope: number | null) {
+  return slope === null
+    ? null
+    : `${slope.toLocaleString('es-ES', { maximumFractionDigits: 1 })} % pendiente`;
+}
+
+function formatAltitude(altitude: number | null) {
+  return altitude === null
+    ? null
+    : `${altitude.toLocaleString('es-ES', { maximumFractionDigits: 0 })} m`;
 }
 
 function formatNdviValue(value: number) {
@@ -36,9 +47,11 @@ function formatResolution(resolution: [number, number]) {
     <header class="mission-area-card__header">
       <div>
         <h3>Recinto {{ props.missionArea.recinto ?? props.missionArea.sigpacReference }}</h3>
-        <p class="mission-area-card__meta">
-          {{ props.missionArea.useDescription ?? props.missionArea.use ?? 'Uso no disponible' }} ·
-          {{ formatSurface(props.missionArea.surface) }}
+        <p class="mission-area-card__use">{{ props.missionArea.useDescription ?? props.missionArea.use ?? 'Uso no disponible' }}</p>
+        <p v-if="formatSurface(props.missionArea.surface) || formatSlope(props.missionArea.slope) || formatAltitude(props.missionArea.altitude)" class="mission-area-card__metrics">
+          <span v-if="formatSurface(props.missionArea.surface)">{{ formatSurface(props.missionArea.surface) }}</span>
+          <span v-if="formatSlope(props.missionArea.slope)">{{ formatSlope(props.missionArea.slope) }}</span>
+          <span v-if="formatAltitude(props.missionArea.altitude)">{{ formatAltitude(props.missionArea.altitude) }}</span>
         </p>
       </div>
       <button
@@ -57,23 +70,11 @@ function formatResolution(resolution: [number, number]) {
     <section class="mission-area-card__ndvi" aria-label="Datos NDVI">
       <div class="mission-area-card__ndvi-heading">
         <span>NDVI</span>
-        <button
-          v-if="props.showNdviHelp"
-          class="mission-area-card__help"
-          type="button"
-          aria-label="Información sobre NDVI"
-          aria-describedby="ndvi-help"
-        >
-          i
-          <span id="ndvi-help" class="mission-area-card__tooltip" role="tooltip">
-            Índice calculado a partir de Sentinel-2 que permite estimar la presencia y el vigor relativo de la vegetación.
-          </span>
-        </button>
         <span class="mission-area-card__source">Sentinel-2</span>
       </div>
 
       <p v-if="props.missionArea.ndvi.status === 'idle'" class="mission-area-card__status">
-        NDVI pendiente
+        <span aria-hidden="true">○</span> NDVI pendiente
       </p>
 
       <p
@@ -82,7 +83,7 @@ function formatResolution(resolution: [number, number]) {
         role="status"
       >
         <span class="mission-area-card__spinner" aria-hidden="true"></span>
-        Calculando datos Sentinel-2...
+        <span>Procesando Sentinel-2<br />Calculando NDVI...</span>
       </p>
 
       <div v-else-if="props.missionArea.ndvi.status === 'error'" class="mission-area-card__error">
@@ -97,22 +98,21 @@ function formatResolution(resolution: [number, number]) {
         </div>
         <dl class="mission-area-card__statistics">
           <div>
-            <dt>Min</dt>
+            <dt>Mínimo</dt>
             <dd>{{ formatNdviValue(props.missionArea.ndvi.stats.min) }}</dd>
           </div>
           <div>
-            <dt>Max</dt>
+            <dt>Máximo</dt>
             <dd>{{ formatNdviValue(props.missionArea.ndvi.stats.max) }}</dd>
           </div>
           <div>
             <dt>Mediana</dt>
             <dd>{{ formatNdviValue(props.missionArea.ndvi.stats.median) }}</dd>
           </div>
-          <div>
-            <dt>Resolución</dt>
-            <dd>{{ formatResolution(props.missionArea.ndvi.raster.resolution) }}</dd>
-          </div>
         </dl>
+        <p class="mission-area-card__resolution">
+          Resolución <strong>{{ formatResolution(props.missionArea.ndvi.raster.resolution) }}</strong>
+        </p>
         <p class="mission-area-card__period">
           {{ formatNdviPeriod(props.missionArea.ndvi.period.start, props.missionArea.ndvi.period.end) }}
         </p>
@@ -124,32 +124,35 @@ function formatResolution(resolution: [number, number]) {
 </template>
 
 <style scoped>
-.mission-area-card { padding: .875rem; background: rgb(255 255 255 / 88%); border: 1px solid #e5e7eb; border-radius: .625rem; }
+.mission-area-card { padding: .875rem; background: rgb(255 255 255 / 88%); border: 1px solid var(--app-border); border-radius: var(--app-radius-sm); }
 .mission-area-card__header { display: flex; justify-content: space-between; gap: .75rem; }
 h3, p { margin: 0; }
-h3 { color: #1f2937; font-size: .9rem; line-height: 1.35; }
-.mission-area-card__meta { margin-top: .2rem; color: #6b7280; font-size: .8rem; line-height: 1.4; }
-.mission-area-card__remove { display: grid; flex: 0 0 auto; place-items: center; width: 2rem; height: 2rem; padding: 0; color: #6b7280; background: transparent; border: 1px solid transparent; border-radius: .375rem; cursor: pointer; }
+h3 { color: var(--app-text); font-size: .78rem; font-weight: 800; letter-spacing: .06em; line-height: 1.35; text-transform: uppercase; }
+.mission-area-card__use { margin-top: .22rem; color: var(--app-text); font-size: .88rem; font-weight: 600; line-height: 1.35; }
+.mission-area-card__metrics { display: flex; flex-wrap: wrap; gap: .1rem .4rem; margin-top: .32rem; color: var(--app-text-muted); font-size: .76rem; line-height: 1.4; }
+.mission-area-card__metrics span:not(:last-child)::after { margin-left: .4rem; color: var(--app-border); content: '·'; }
+.mission-area-card__remove { display: grid; flex: 0 0 auto; place-items: center; width: 2rem; height: 2rem; padding: 0; color: var(--app-text-muted); background: transparent; border: 1px solid transparent; border-radius: var(--app-radius-sm); cursor: pointer; }
 .mission-area-card__remove svg { width: 1rem; fill: none; stroke: currentcolor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
-.mission-area-card__remove:hover { color: #b42318; background: #fef2f2; border-color: #fecaca; }
-.mission-area-card__remove:focus-visible, .mission-area-card__help:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.mission-area-card__remove:hover { color: var(--app-danger); background: var(--app-danger-surface); border-color: #fecaca; }
+.mission-area-card__remove:focus-visible { outline: 2px solid var(--app-selection); outline-offset: 2px; }
 .mission-area-card__ndvi { margin-top: .75rem; padding-top: .7rem; border-top: 1px solid #edf0ed; }
-.mission-area-card__ndvi-heading { display: flex; align-items: center; gap: .35rem; color: #166534; font-size: .78rem; font-weight: 700; letter-spacing: .02em; }
-.mission-area-card__source { margin-left: auto; color: #6b7280; font-size: .75rem; font-weight: 500; letter-spacing: 0; }
-.mission-area-card__help { position: relative; width: 1rem; height: 1rem; padding: 0; color: #4b5563; background: #f3f4f6; border: 0; border-radius: 50%; cursor: help; font: 700 .68rem/1 serif; }
-.mission-area-card__tooltip { position: absolute; z-index: 2; bottom: calc(100% + .4rem); left: -.5rem; display: none; width: 13rem; padding: .5rem .6rem; color: #fff; background: #1f2937; border-radius: .375rem; font: 400 .75rem/1.4 Inter, system-ui, sans-serif; text-align: left; }
-.mission-area-card__help:hover .mission-area-card__tooltip, .mission-area-card__help:focus .mission-area-card__tooltip { display: block; }
-.mission-area-card__status { margin-top: .65rem; color: #6b7280; font-size: .82rem; }
-.mission-area-card__status--loading { display: flex; align-items: center; gap: .45rem; color: #4b5563; }
-.mission-area-card__spinner { width: .8rem; height: .8rem; border: 2px solid #bbf7d0; border-top-color: #15803d; border-radius: 50%; animation: spin .8s linear infinite; }
-.mission-area-card__error { display: grid; gap: .2rem; margin-top: .65rem; padding: .55rem .65rem; color: #991b1b; background: #fef2f2; border: 1px solid #fecaca; border-radius: .375rem; font-size: .8rem; }
+.mission-area-card__ndvi-heading { display: flex; align-items: center; gap: .35rem; color: var(--app-ndvi); font-size: .78rem; font-weight: 700; letter-spacing: .02em; }
+.mission-area-card__source { margin-left: auto; color: var(--app-text-muted); font-size: .75rem; font-weight: 500; letter-spacing: 0; }
+.mission-area-card__status { margin-top: .65rem; color: var(--app-text-muted); font-size: .82rem; }
+.mission-area-card__status--loading { display: flex; align-items: center; gap: .45rem; color: var(--app-text-muted); line-height: 1.35; }
+.mission-area-card__spinner { width: .8rem; height: .8rem; border: 2px solid #bbf7d0; border-top-color: var(--app-ndvi); border-radius: 50%; animation: spin .8s linear infinite; }
+.mission-area-card__error { display: grid; gap: .2rem; margin-top: .65rem; padding: .55rem .65rem; color: #991b1b; background: var(--app-danger-surface); border: 1px solid #fecaca; border-radius: var(--app-radius-sm); font-size: .8rem; }
 .mission-area-card__error span { color: #7f1d1d; font-size: .74rem; overflow-wrap: anywhere; }
 .mission-area-card__mean { display: flex; align-items: baseline; justify-content: space-between; margin-top: .55rem; }
-.mission-area-card__mean span { color: #4b5563; font-size: .8rem; }
-.mission-area-card__mean strong { color: #166534; font-size: 1.35rem; line-height: 1; }
-.mission-area-card__statistics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem .75rem; margin: .65rem 0 0; }
-.mission-area-card__statistics div { display: flex; justify-content: space-between; gap: .35rem; color: #6b7280; font-size: .75rem; }
-.mission-area-card__statistics dd { margin: 0; color: #374151; font-weight: 600; text-align: right; }
-.mission-area-card__period { margin-top: .7rem; color: #6b7280; font-size: .75rem; }
+.mission-area-card__mean span { color: var(--app-text-muted); font-size: .8rem; }
+.mission-area-card__mean strong { color: var(--app-ndvi); font-size: 1.5rem; line-height: 1; }
+.mission-area-card__statistics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: .7rem 0 0; }
+.mission-area-card__statistics div { color: var(--app-text-muted); font-size: .72rem; }
+.mission-area-card__statistics dt { margin-bottom: .12rem; }
+.mission-area-card__statistics dd { margin: 0; color: var(--app-text); font-size: .8rem; font-weight: 700; }
+.mission-area-card__resolution { margin-top: .65rem; color: var(--app-text-muted); font-size: .74rem; }
+.mission-area-card__resolution strong { color: var(--app-text); font-weight: 600; }
+.mission-area-card__period { margin-top: .55rem; color: var(--app-text-muted); font-size: .75rem; }
+@media (max-width: 24rem) { .mission-area-card__statistics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 </style>
