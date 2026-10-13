@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 
 import { useArcgisMap } from '../../composables/useArcgisMap';
 import MissionAreaPanel from './MissionAreaPanel.vue';
@@ -23,6 +23,9 @@ const {
 } = useArcgisMap();
 
 const ndviControlContainer = ref<HTMLDivElement | null>(null);
+const hasNdviResults = computed(() =>
+  selectedMissionAreas.value.some((missionArea) => missionArea.ndvi.status === 'success'),
+);
 
 watch(view, async (mapView) => {
   if (!mapView) {
@@ -67,7 +70,10 @@ onBeforeUnmount(() => {
       v-if="loading && !error"
       class="arcgis-map__overlay"
     >
-      Cargando mapa...
+      <div class="arcgis-map__loading-card" role="status">
+        <span class="arcgis-map__spinner" aria-hidden="true"></span>
+        <span>Cargando visor GIS</span>
+      </div>
     </div>
 
     <div
@@ -78,7 +84,7 @@ onBeforeUnmount(() => {
     </div>
 
     <MissionAreaPanel
-      v-if="selectedMissionAreas.length > 0"
+      v-if="!error"
       class="arcgis-map__mission"
       :mission-areas="selectedMissionAreas"
       @remove="removeMissionAreaFromMap"
@@ -95,8 +101,10 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <NdviLegend v-if="!error" class="arcgis-map__ndvi-legend" />
-    <SigpacLegend v-if="!error" class="arcgis-map__sigpac-legend" />
+    <aside v-if="!error" class="arcgis-map__legend" aria-label="Leyendas del mapa">
+      <SigpacLegend />
+      <NdviLegend v-if="ndviVisible && hasNdviResults" />
+    </aside>
   </div>
 </template>
 
@@ -117,12 +125,14 @@ onBeforeUnmount(() => {
   place-items: center;
   width: 100%;
   height: 100%;
-  background: #f5f5f5;
-  color: #1f1f1f;
+  padding: 1.5rem;
+  color: var(--app-text);
+  background: var(--app-surface-muted);
+  text-align: center;
 }
 
 .arcgis-map__status--error {
-  color: #b42318;
+  color: var(--app-danger);
 }
 
 .arcgis-map__overlay {
@@ -130,20 +140,22 @@ onBeforeUnmount(() => {
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgb(245 245 245 / 75%);
-  color: #1f1f1f;
+  background: rgb(248 250 252 / 68%);
   pointer-events: none;
 }
 
 .arcgis-map__warning {
   position: absolute;
+  z-index: 2;
   top: 1rem;
-  right: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
   max-width: 24rem;
-  padding: 0.75rem 1rem;
+  padding: .6rem .8rem;
   background: rgb(255 244 206 / 95%);
   border: 1px solid #f2c94c;
-  border-radius: 0.5rem;
+  border-radius: var(--app-radius-sm);
+  box-shadow: var(--app-shadow-panel);
   color: #7a4f01;
   font-size: 0.875rem;
   line-height: 1.4;
@@ -152,27 +164,30 @@ onBeforeUnmount(() => {
 .arcgis-map__mission {
   position: absolute;
   z-index: 1;
-  bottom: 1rem;
-  left: 1rem;
+  inset: 0;
 }
 
-.arcgis-map__ndvi-legend {
+.arcgis-map__legend {
   position: absolute;
   z-index: 1;
-  right: 1rem;
-  bottom: 1rem;
+  right: .875rem;
+  bottom: .875rem;
+  width: fit-content;
+  max-width: min(15rem, calc(100vw - 2rem));
+  color: var(--app-text);
+  background: rgb(255 255 255 / 92%);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-shadow-panel);
+  backdrop-filter: blur(8px);
 }
 
-.arcgis-map__sigpac-legend {
-  position: absolute;
-  z-index: 1;
-  right: 1rem;
-  bottom: 8.2rem;
-}
+.arcgis-map__loading-card { display: inline-flex; align-items: center; gap: .6rem; padding: .75rem .9rem; color: var(--app-text); background: rgb(255 255 255 / 94%); border: 1px solid var(--app-border); border-radius: var(--app-radius-md); box-shadow: var(--app-shadow-panel); font-size: .86rem; font-weight: 600; }
+.arcgis-map__spinner { width: .95rem; height: .95rem; border: 2px solid #bfdbfe; border-top-color: var(--app-selection); border-radius: 50%; animation: arcgis-map-spin .8s linear infinite; }
+@keyframes arcgis-map-spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 40rem) {
-  .arcgis-map__ndvi-legend { right: .5rem; bottom: .5rem; }
-  .arcgis-map__sigpac-legend { right: .5rem; bottom: 7.7rem; }
-  .arcgis-map__mission { bottom: .5rem; left: .5rem; }
+  .arcgis-map__warning { width: min(22rem, calc(100vw - 2rem)); }
+  .arcgis-map__legend { right: .5rem; bottom: calc(43% + 1rem); max-height: 10.5rem; overflow-y: auto; }
 }
 </style>
