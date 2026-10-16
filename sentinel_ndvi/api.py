@@ -1,4 +1,3 @@
-from datetime import date
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
@@ -8,6 +7,7 @@ from pydantic import BaseModel, validator
 
 from ndvi_service import (
     OpenEoConnectionError,
+    NoValidAcquisitionError,
     OpenEoProcessingError,
     calculate_ndvi,
 )
@@ -54,17 +54,6 @@ class PolygonGeometry(BaseModel):
 
 class NdviRequest(BaseModel):
     geometry: PolygonGeometry
-    startDate: date
-    endDate: date
-
-    @validator("endDate")
-    def validate_date_range(cls, end_date: date, values: dict[str, Any]) -> date:
-        start_date = values.get("startDate")
-
-        if start_date and start_date > end_date:
-            raise ValueError("startDate debe ser anterior o igual a endDate")
-
-        return end_date
 
 
 @app.get("/")
@@ -123,14 +112,14 @@ def calculate_mission_area_ndvi(request: NdviRequest):
     geometry = request.geometry.dict()
 
     try:
-        raster_path = calculate_ndvi(
+        result = calculate_ndvi(
             geometry=geometry,
-            start_date=request.startDate,
-            end_date=request.endDate,
         )
-        statistics = read_ndvi_statistics(raster_path)
+        statistics = read_ndvi_statistics(result.raster_path)
     except OpenEoConnectionError as error:
         raise HTTPException(status_code=502, detail=str(error)) from error
+    except NoValidAcquisitionError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
     except OpenEoProcessingError as error:
         raise HTTPException(status_code=502, detail=str(error)) from error
     except RasterStatisticsError as error:
@@ -138,18 +127,15 @@ def calculate_mission_area_ndvi(request: NdviRequest):
 
     return {
         "success": True,
-        "period": {
-            "start": request.startDate.isoformat(),
-            "end": request.endDate.isoformat(),
-        },
+        "acquisitionDate": result.acquisition_date.isoformat(),
+        "cloudCoverPercent": result.cloud_cover_percent,
         "ndvi": {
             "min": statistics.ndvi_min,
             "max": statistics.ndvi_max,
             "mean": statistics.ndvi_mean,
-            "median": statistics.ndvi_median,
         },
         "raster": {
-            "filename": raster_path.name,
+            "filename": result.raster_path.name,
             "validPixels": statistics.valid_pixels,
             "totalPixels": statistics.total_pixels,
             "width": statistics.width,

@@ -28,13 +28,17 @@ function formatAltitude(altitude: number | null) {
 }
 
 function formatNdviValue(value: number) {
-  return value.toFixed(3);
+  return value.toLocaleString('es-ES', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 }
 
-function formatNdviPeriod(start: string, end: string) {
+function formatAcquisitionDate(value: string) {
   const dateFormatter = new Intl.DateTimeFormat('es-ES');
 
-  return `${dateFormatter.format(new Date(`${start}T00:00:00`))} — ${dateFormatter.format(new Date(`${end}T00:00:00`))}`;
+  return dateFormatter.format(new Date(`${value}T00:00:00`));
+}
+
+function formatCloudCover(value: number) {
+  return `${value.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
 }
 
 function formatResolution(resolution: [number, number]) {
@@ -91,7 +95,7 @@ function formatResolution(resolution: [number, number]) {
         <span v-if="props.missionArea.ndvi.error">{{ props.missionArea.ndvi.error }}</span>
       </div>
 
-      <template v-else-if="props.missionArea.ndvi.period && props.missionArea.ndvi.stats && props.missionArea.ndvi.raster">
+      <template v-else-if="props.missionArea.ndvi.acquisitionDate && props.missionArea.ndvi.cloudCoverPercent !== undefined && props.missionArea.ndvi.stats && props.missionArea.ndvi.raster">
         <div class="mission-area-card__mean">
           <span>NDVI medio</span>
           <strong>{{ formatNdviValue(props.missionArea.ndvi.stats.mean) }}</strong>
@@ -105,17 +109,20 @@ function formatResolution(resolution: [number, number]) {
             <dt>Máximo</dt>
             <dd>{{ formatNdviValue(props.missionArea.ndvi.stats.max) }}</dd>
           </div>
-          <div>
-            <dt>Mediana</dt>
-            <dd>{{ formatNdviValue(props.missionArea.ndvi.stats.median) }}</dd>
-          </div>
         </dl>
         <p class="mission-area-card__resolution">
           Resolución <strong>{{ formatResolution(props.missionArea.ndvi.raster.resolution) }}</strong>
         </p>
-        <p class="mission-area-card__period">
-          {{ formatNdviPeriod(props.missionArea.ndvi.period.start, props.missionArea.ndvi.period.end) }}
-        </p>
+        <dl class="mission-area-card__acquisition">
+          <div>
+            <dt>Adquisición</dt>
+            <dd>{{ formatAcquisitionDate(props.missionArea.ndvi.acquisitionDate) }}</dd>
+          </div>
+          <div>
+            <dt>Nubosidad</dt>
+            <dd>{{ formatCloudCover(props.missionArea.ndvi.cloudCoverPercent) }}</dd>
+          </div>
+        </dl>
       </template>
 
       <p v-else class="mission-area-card__status">Información NDVI no disponible</p>
@@ -152,7 +159,10 @@ h3 { color: var(--app-text); font-size: .78rem; font-weight: 800; letter-spacing
 .mission-area-card__statistics dd { margin: 0; color: var(--app-text); font-size: .8rem; font-weight: 700; }
 .mission-area-card__resolution { margin-top: .65rem; color: var(--app-text-muted); font-size: .74rem; }
 .mission-area-card__resolution strong { color: var(--app-text); font-weight: 600; }
-.mission-area-card__period { margin-top: .55rem; color: var(--app-text-muted); font-size: .75rem; }
+.mission-area-card__acquisition { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: .55rem 0 0; }
+.mission-area-card__acquisition div { color: var(--app-text-muted); font-size: .72rem; }
+.mission-area-card__acquisition dt { margin-bottom: .12rem; }
+.mission-area-card__acquisition dd { margin: 0; color: var(--app-text); font-size: .8rem; font-weight: 700; }
 @media (max-width: 24rem) { .mission-area-card__statistics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 </style>

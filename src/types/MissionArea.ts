@@ -1,7 +1,6 @@
 import type Polygon from '@arcgis/core/geometry/Polygon';
 
 import type {
-  NdviPeriod,
   NdviRasterMetadata,
   NdviStatistics,
 } from '../services/ndvi/ndviApi';
@@ -10,7 +9,8 @@ export type MissionAreaNdviStatus = 'idle' | 'loading' | 'success' | 'error';
 
 export interface MissionAreaNdvi {
   status: MissionAreaNdviStatus;
-  period?: NdviPeriod;
+  acquisitionDate?: string;
+  cloudCoverPercent?: number;
   stats?: NdviStatistics;
   raster?: NdviRasterMetadata;
   error?: string;

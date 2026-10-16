@@ -16,6 +16,7 @@ dist-ssr
 # Generated NDVI rasters
 sentinel_ndvi/outputs/
 __pycache__/
+*.pyc
 
 # Editor directories and files
 .vscode/*
@@ -34,3 +35,4 @@ sentinel_ndvi/*.tif
 sentinel_ndvi/*.png
 sentinel_ndvi/__pycache__/
 *.tsbuildinfo
+

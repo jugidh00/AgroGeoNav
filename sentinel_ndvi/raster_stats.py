@@ -14,7 +14,6 @@ class RasterStatistics:
     ndvi_min: float
     ndvi_max: float
     ndvi_mean: float
-    ndvi_median: float
     valid_pixels: int
     total_pixels: int
     width: int
@@ -40,7 +39,6 @@ def read_ndvi_statistics(raster_path: Path) -> RasterStatistics:
                 ndvi_min=float(valid_values.min()),
                 ndvi_max=float(valid_values.max()),
                 ndvi_mean=float(valid_values.mean()),
-                ndvi_median=float(np.median(valid_values)),
                 valid_pixels=int(valid_values.size),
                 total_pixels=int(ndvi.size),
                 width=source.width,

@@ -56,7 +56,8 @@ export function useMission() {
             .then((result) => {
               const updatedMissionArea = updateMissionAreaNdvi(missionArea.id, {
                 status: 'success',
-                period: result.period,
+                acquisitionDate: result.acquisitionDate,
+                cloudCoverPercent: result.cloudCoverPercent,
                 stats: result.ndvi,
                 raster: result.raster,
               });
@@ -69,7 +70,8 @@ export function useMission() {
               console.log('NDVI medio:', result.ndvi.mean);
               console.log('NDVI mínimo:', result.ndvi.min);
               console.log('NDVI máximo:', result.ndvi.max);
-              console.log('NDVI mediana:', result.ndvi.median);
+              console.log('Adquisición Sentinel-2:', result.acquisitionDate);
+              console.log('Nubosidad de parcela:', result.cloudCoverPercent);
               console.log('NDVI guardado en MissionArea:', updatedMissionArea);
             })
             .catch((error: unknown) => {
