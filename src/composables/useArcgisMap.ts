@@ -20,6 +20,7 @@ export function useArcgisMap() {
         selectedMissionAreas,
         removeMissionArea,
         clearMissionAreas,
+        exportMission,
         isSigpacFeatureSelected,
         toggleMissionArea,
     } = useMission();
@@ -110,6 +111,7 @@ export function useArcgisMap() {
         destroy,
         removeMissionAreaFromMap,
         clearMissionSelection,
+        exportMission,
         setNdviVisible,
     };
 }

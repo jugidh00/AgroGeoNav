@@ -27,8 +27,14 @@ export interface MissionArea {
   altitude: number | null;
   province: number | null;
   municipality: number | null;
+  aggregate: number | null;
+  zone: number | null;
   polygon: number | null;
   parcel: number | null;
   recinto: number | null;
+  irrigationCoefficient: number | null;
+  admissibility: number | null;
+  incidents: string | null;
+  region: string | null;
   ndvi: MissionAreaNdvi;
 }
