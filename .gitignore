@@ -16,6 +16,7 @@ dist-ssr
 # Generated NDVI rasters
 sentinel_ndvi/outputs/
 __pycache__/
+*.py[cod]
 *.pyc
 
 # Editor directories and files
