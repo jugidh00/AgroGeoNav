@@ -1,4 +1,5 @@
 import { missionAreaToGeoJSON } from '../arcgis/missionAreaToGeoJSON';
+import { calculateMissionSpatialMetadata } from './calculateMissionSpatialMetadata';
 import type { MissionArea } from '../../types/MissionArea';
 import type {
   MissionAreaExport,
@@ -89,10 +90,13 @@ async function createMissionAreaExport(missionArea: MissionArea): Promise<Missio
 }
 
 export async function createMissionExport(missionAreas: MissionArea[]): Promise<MissionExport> {
+  const areas = await Promise.all(missionAreas.map(createMissionAreaExport));
+
   return {
     schemaVersion: '1.0',
     id: crypto.randomUUID(),
     exportedAt: new Date().toISOString(),
-    areas: await Promise.all(missionAreas.map(createMissionAreaExport)),
+    spatial: await calculateMissionSpatialMetadata(areas.map((area) => area.geometry)),
+    areas,
   };
 }

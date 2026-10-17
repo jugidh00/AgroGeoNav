@@ -54,9 +54,22 @@ export interface MissionAreaExport {
   ndvi: MissionNdviExport;
 }
 
+export interface MissionSpatialMetadata {
+  bbox: [number, number, number, number];
+  center: {
+    longitude: number;
+    latitude: number;
+  };
+  widthM: number;
+  heightM: number;
+  marginM: number;
+  navMapSizeM: number;
+}
+
 export interface MissionExport {
   schemaVersion: '1.0';
   id: string;
   exportedAt: string;
+  spatial: MissionSpatialMetadata;
   areas: MissionAreaExport[];
 }
