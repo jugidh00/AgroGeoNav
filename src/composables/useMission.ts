@@ -3,7 +3,9 @@ import type Graphic from '@arcgis/core/Graphic';
 
 import { createMissionAreaFromSigpacFeature } from '../services/arcgis/createMissionAreaFromSigpacFeature';
 import { missionAreaToGeoJSON } from '../services/arcgis/missionAreaToGeoJSON';
+import { createFieldGeoJSON } from '../services/missions/createFieldGeoJSON';
 import { createMissionExport } from '../services/missions/createMissionExport';
+import { downloadFieldGeoJSON } from '../services/missions/downloadFieldGeoJSON';
 import { downloadMissionJson } from '../services/missions/downloadMissionJson';
 import { calculateNdvi, validateMissionArea } from '../services/ndvi/ndviApi';
 import type { MissionArea } from '../types/MissionArea';
@@ -126,6 +128,11 @@ export function useMission() {
     downloadMissionJson(mission);
   }
 
+  async function exportFieldGeoJSON(): Promise<void> {
+    const field = await createFieldGeoJSON(selectedMissionAreas.value);
+    downloadFieldGeoJSON(field);
+  }
+
   function isMissionAreaSelected(id: string): boolean {
     return selectedMissionAreas.value.some(
       (missionArea) => missionArea.id === id,
@@ -158,6 +165,7 @@ export function useMission() {
     removeMissionArea,
     clearMissionAreas,
     exportMission,
+    exportFieldGeoJSON,
     isMissionAreaSelected,
     isSigpacFeatureSelected,
     toggleMissionArea,

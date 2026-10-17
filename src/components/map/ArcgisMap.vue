@@ -20,6 +20,7 @@ const {
   removeMissionAreaFromMap,
   clearMissionSelection,
   exportMission,
+  exportFieldGeoJSON,
   setNdviVisible,
 } = useArcgisMap();
 
@@ -27,17 +28,29 @@ const ndviControlContainer = ref<HTMLDivElement | null>(null);
 const hasNdviResults = computed(() =>
   selectedMissionAreas.value.some((missionArea) => missionArea.ndvi.status === 'success'),
 );
-const missionExportError = ref<string | null>(null);
+const exportError = ref<string | null>(null);
 
 async function downloadMission() {
-  missionExportError.value = null;
+  exportError.value = null;
 
   try {
     await exportMission();
   } catch (error) {
-    missionExportError.value = error instanceof Error
+    exportError.value = error instanceof Error
       ? error.message
       : 'No se ha podido exportar la misión.';
+  }
+}
+
+async function downloadGeometry() {
+  exportError.value = null;
+
+  try {
+    await exportFieldGeoJSON();
+  } catch (error) {
+    exportError.value = error instanceof Error
+      ? error.message
+      : 'No se ha podido exportar la geometría.';
   }
 }
 
@@ -101,10 +114,11 @@ onBeforeUnmount(() => {
       v-if="!error"
       class="arcgis-map__mission"
       :mission-areas="selectedMissionAreas"
-      :export-error="missionExportError"
+      :export-error="exportError"
       @remove="removeMissionAreaFromMap"
       @clear="clearMissionSelection"
       @download="downloadMission"
+      @download-geometry="downloadGeometry"
     />
 
     <div

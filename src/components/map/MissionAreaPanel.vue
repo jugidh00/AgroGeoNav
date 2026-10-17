@@ -13,6 +13,7 @@ const emit = defineEmits<{
   remove: [id: string];
   clear: [];
   download: [];
+  downloadGeometry: [];
 }>();
 
 const isOpen = ref(false);
@@ -99,6 +100,14 @@ const downloadBlockedMessage = computed(() =>
           Descargar misión
         </button>
         <button
+          class="mission-area-panel__download-geometry"
+          type="button"
+          :disabled="missionAreas.length === 0"
+          @click="emit('downloadGeometry')"
+        >
+          Descargar geometría
+        </button>
+        <button
           class="mission-area-panel__clear"
           type="button"
           :disabled="missionAreas.length === 0"
@@ -115,7 +124,7 @@ const downloadBlockedMessage = computed(() =>
 .mission-area-panel { position: relative; width: 100%; height: 100%; pointer-events: none; }
 .mission-area-panel__tab { position: absolute; top: 9rem; left: 1rem; display: inline-flex; align-items: center; gap: .2rem; padding: .42rem .48rem .42rem .55rem; color: var(--app-text); background: rgb(255 255 255 / 94%); border: 1px solid var(--app-border); border-radius: var(--app-radius-sm); box-shadow: var(--app-shadow-panel); cursor: pointer; font: 700 .76rem/1.2 inherit; pointer-events: auto; }
 .mission-area-panel__tab:hover { background: var(--app-surface-muted); }
-.mission-area-panel__tab:focus-visible, .mission-area-panel__collapse:focus-visible, .mission-area-panel__download:focus-visible, .mission-area-panel__clear:focus-visible { outline: 2px solid var(--app-selection); outline-offset: 2px; }
+.mission-area-panel__tab:focus-visible, .mission-area-panel__collapse:focus-visible, .mission-area-panel__download:focus-visible, .mission-area-panel__download-geometry:focus-visible, .mission-area-panel__clear:focus-visible { outline: 2px solid var(--app-selection); outline-offset: 2px; }
 .mission-area-panel__tab svg, .mission-area-panel__collapse svg { width: 1rem; fill: none; stroke: currentcolor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; }
 .mission-area-panel__drawer { position: absolute; top: 0; bottom: 0; left: 0; display: flex; flex-direction: column; width: min(25rem, 90vw); padding: 1rem; color: var(--app-text); background: rgb(255 255 255 / 96%); border-right: 1px solid var(--app-border); box-shadow: var(--app-shadow-panel); opacity: 0; pointer-events: none; transform: translateX(-100%); transition: transform .2s ease, opacity .2s ease, visibility 0s linear .2s; visibility: hidden; }
 .mission-area-panel__drawer--open { opacity: 1; pointer-events: auto; transform: translateX(0); transition-delay: 0s; visibility: visible; }
@@ -132,11 +141,13 @@ h2 { margin: 0; color: var(--app-text); font-size: .78rem; font-weight: 800; let
 .mission-area-panel__download-help, .mission-area-panel__export-error { grid-column: 1 / -1; margin: 0; font-size: .74rem; line-height: 1.4; }
 .mission-area-panel__download-help { color: var(--app-text-muted); }
 .mission-area-panel__export-error { color: var(--app-danger); }
-.mission-area-panel__download, .mission-area-panel__clear { padding: .4rem .65rem; border-radius: var(--app-radius-sm); font: 600 .8rem/1.3 inherit; }
-.mission-area-panel__download { color: white; background: var(--app-selection); border: 1px solid var(--app-selection); cursor: pointer; }
+.mission-area-panel__download, .mission-area-panel__download-geometry, .mission-area-panel__clear { padding: .4rem .65rem; border-radius: var(--app-radius-sm); font: 600 .8rem/1.3 inherit; }
+.mission-area-panel__download { grid-column: 1 / -1; color: white; background: var(--app-selection); border: 1px solid var(--app-selection); cursor: pointer; }
 .mission-area-panel__download:hover:not(:disabled) { filter: brightness(.94); }
+.mission-area-panel__download-geometry { color: var(--app-text); background: var(--app-surface); border: 1px solid var(--app-border); cursor: pointer; }
+.mission-area-panel__download-geometry:hover:not(:disabled) { background: var(--app-surface-muted); }
 .mission-area-panel__clear { color: #991b1b; background: var(--app-surface); border: 1px solid #fecaca; cursor: pointer; }
 .mission-area-panel__clear:hover { background: var(--app-danger-surface); border-color: #fca5a5; }
-.mission-area-panel__download:disabled, .mission-area-panel__clear:disabled { cursor: not-allowed; opacity: .55; }
+.mission-area-panel__download:disabled, .mission-area-panel__download-geometry:disabled, .mission-area-panel__clear:disabled { cursor: not-allowed; opacity: .55; }
 @media (prefers-reduced-motion: reduce) { .mission-area-panel__drawer { transition: none; } }
 </style>

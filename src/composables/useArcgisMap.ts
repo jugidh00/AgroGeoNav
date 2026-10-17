@@ -21,6 +21,7 @@ export function useArcgisMap() {
         removeMissionArea,
         clearMissionAreas,
         exportMission,
+        exportFieldGeoJSON,
         isSigpacFeatureSelected,
         toggleMissionArea,
     } = useMission();
@@ -112,6 +113,7 @@ export function useArcgisMap() {
         removeMissionAreaFromMap,
         clearMissionSelection,
         exportMission,
+        exportFieldGeoJSON,
         setNdviVisible,
     };
 }
