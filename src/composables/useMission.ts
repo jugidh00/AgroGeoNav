@@ -7,11 +7,33 @@ import { createFieldGeoJSON } from '../services/missions/createFieldGeoJSON';
 import { createMissionExport } from '../services/missions/createMissionExport';
 import { downloadFieldGeoJSON } from '../services/missions/downloadFieldGeoJSON';
 import { downloadMissionJson } from '../services/missions/downloadMissionJson';
+import {
+  clearStoredMission,
+  createStoredMission,
+  loadStoredMissionAreas,
+  saveStoredMission,
+} from '../services/missions/missionStorage';
 import { calculateNdvi, validateMissionArea } from '../services/ndvi/ndviApi';
 import type { MissionArea } from '../types/MissionArea';
 
 export function useMission() {
-  const selectedMissionAreas = shallowRef<MissionArea[]>([]);
+  const selectedMissionAreas = shallowRef<MissionArea[]>(loadStoredMissionAreas());
+  let persistenceGeneration = 0;
+
+  function persistMissionAreas(): void {
+    const generation = ++persistenceGeneration;
+    const missionAreas = selectedMissionAreas.value;
+
+    void createStoredMission(missionAreas)
+      .then((mission) => {
+        if (generation === persistenceGeneration) {
+          saveStoredMission(mission);
+        }
+      })
+      .catch((error: unknown) => {
+        console.warn('No se ha podido preparar la misión para guardarla localmente.', error);
+      });
+  }
 
   function updateMissionAreaNdvi(
     id: string,
@@ -31,6 +53,7 @@ export function useMission() {
     selectedMissionAreas.value = selectedMissionAreas.value.map((area) =>
       area.id === id ? updatedMissionArea : area,
     );
+    persistMissionAreas();
 
     return updatedMissionArea;
   }
@@ -38,6 +61,7 @@ export function useMission() {
   function addMissionArea(missionArea: MissionArea): MissionArea[] {
     if (!isMissionAreaSelected(missionArea.id)) {
       selectedMissionAreas.value = [...selectedMissionAreas.value, missionArea];
+      persistMissionAreas();
       void missionAreaToGeoJSON(missionArea)
         .then((geojson) => {
           console.log('MissionArea GeoJSON:', geojson);
@@ -114,12 +138,15 @@ export function useMission() {
     selectedMissionAreas.value = selectedMissionAreas.value.filter(
       (missionArea) => missionArea.id !== id,
     );
+    persistMissionAreas();
 
     return selectedMissionAreas.value;
   }
 
   function clearMissionAreas(): MissionArea[] {
     selectedMissionAreas.value = [];
+    persistenceGeneration += 1;
+    clearStoredMission();
     return selectedMissionAreas.value;
   }
 
