@@ -20,6 +20,8 @@ export function useArcgisMap() {
         selectedMissionAreas,
         removeMissionArea,
         clearMissionAreas,
+        exportMission,
+        exportFieldGeoJSON,
         isSigpacFeatureSelected,
         toggleMissionArea,
     } = useMission();
@@ -51,6 +53,7 @@ export function useArcgisMap() {
             basemapWarning.value = result.basemapWarning;
             setMissionAreasOnMap = result.setMissionAreas;
             setNdviLayersVisibleOnMap = result.setNdviLayersVisible;
+            setMissionAreasOnMap(selectedMissionAreas.value);
             setNdviLayersVisibleOnMap(ndviVisible.value);
 
             await view.value.when();
@@ -79,7 +82,6 @@ export function useArcgisMap() {
 
         map.value= null;
         setMissionAreasOnMap = null;
-        clearMissionAreas();
     }
 
     function removeMissionAreaFromMap(id: string) {
@@ -110,6 +112,8 @@ export function useArcgisMap() {
         destroy,
         removeMissionAreaFromMap,
         clearMissionSelection,
+        exportMission,
+        exportFieldGeoJSON,
         setNdviVisible,
     };
 }

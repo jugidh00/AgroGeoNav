@@ -1,8 +1,6 @@
 import type { GeoJSONPolygon } from '../arcgis/missionAreaToGeoJSON';
 
 const NDVI_API_BASE_URL = 'http://127.0.0.1:8000';
-const NDVI_START_DATE = '2026-08-01';
-const NDVI_END_DATE = '2026-08-31';
 
 export interface MissionAreaValidationResponse {
   valid: boolean;
@@ -11,16 +9,10 @@ export interface MissionAreaValidationResponse {
   vertices: number;
 }
 
-export interface NdviPeriod {
-  start: string;
-  end: string;
-}
-
 export interface NdviStatistics {
   min: number;
   max: number;
   mean: number;
-  median: number;
 }
 
 export interface NdviRasterMetadata {
@@ -35,7 +27,8 @@ export interface NdviRasterMetadata {
 
 export interface CalculateNdviResponse {
   success: true;
-  period: NdviPeriod;
+  acquisitionDate: string;
+  cloudCoverPercent: number;
   ndvi: NdviStatistics;
   raster: NdviRasterMetadata;
 }
@@ -68,8 +61,6 @@ export async function calculateNdvi(
     },
     body: JSON.stringify({
       geometry,
-      startDate: NDVI_START_DATE,
-      endDate: NDVI_END_DATE,
     }),
   });
 
