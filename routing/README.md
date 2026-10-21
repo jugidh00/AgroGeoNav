@@ -1,6 +1,6 @@
-# GeoZigZag routing smoke test
+# GeoZigZag routing checks
 
-This directory validates the external GeoZigZag dependency with a synthetic convex WGS84 polygon; it does not read `field.geojson` or `mission.json`, and it does not connect to ArcGIS, Sentinel, DEM, ROS 2, or Gazebo.
+This directory validates the external GeoZigZag dependency with a synthetic convex WGS84 polygon and validates/adapts exported `field.geojson` geometries; it does not yet generate a route from a field, read `mission.json`, or connect to ArcGIS, Sentinel, DEM, ROS 2, or Gazebo.
 
 ## Validated dependency
 
@@ -54,6 +54,33 @@ To use another checkout, run ".\routing\.venv\Scripts\python.exe .\routing\check
 Use `--out` to choose another output directory, for example ".\routing\.venv\Scripts\python.exe .\routing\check_geozigzag.py --out .\temporary-output".
 
 The test checks finite WGS84 coordinates, ENU yaw values, exported YAML quaternion values, a GeoJSON `LineString`, and equal GeoJSON/YAML waypoint counts. GeoZigZag may create straight exterior connectors between sweep intervals in concave parcels, so this convex synthetic test does not prove that every real route remains inside its parcel.
+
+## Validate field.geojson
+
+The reusable `field_adapter.py` module reads the FeatureCollection exported by this application and adapts a single valid exterior ring from GeoJSON `[longitude, latitude]` coordinates to GeoZigZag `(latitude, longitude)` vertices without importing GeoZigZag.
+
+The adapter accepts only `Polygon` geometries with one closed exterior ring, rejects `MultiPolygon` geometries and holes, validates finite two-dimensional WGS84 coordinates, rejects repeated vertices, zero-area rings, degeneracies and self-intersections, and removes only the final coordinate that closes the ring.
+
+From `arcgis-leon`, validate a field using the environment interpreter with ".\routing\.venv\Scripts\python.exe .\routing\check_field.py --field \"RUTA_A_FIELD.GEOJSON\"".
+
+```powershell
+.\routing\.venv\Scripts\python.exe .\routing\check_field.py --field "C:\Users\Jairo\Downloads\field.geojson"
+```
+
+To activate the isolated environment first, run ".\routing\.venv\Scripts\Activate.ps1" and then "python .\routing\check_field.py --field \"RUTA_A_FIELD.GEOJSON\"".
+
+```powershell
+.\routing\.venv\Scripts\Activate.ps1
+python .\routing\check_field.py --field "C:\Users\Jairo\Downloads\field.geojson"
+```
+
+When a FeatureCollection contains more than one parcel, select exactly one with ".\routing\.venv\Scripts\python.exe .\routing\check_field.py --field \"RUTA_A_FIELD.GEOJSON\" --mission-area-id \"IDENTIFICADOR\"".
+
+```powershell
+.\routing\.venv\Scripts\python.exe .\routing\check_field.py --field "C:\Users\Jairo\Downloads\field.geojson" --mission-area-id "24:93:0:0:118:270:1"
+```
+
+If multiple Features are present and no identifier is provided, the command lists the available `properties.missionAreaId` values instead of choosing a parcel. Duplicate or inconsistent IDs are rejected. A valid concave field can pass this validation, but it does not guarantee that a future GeoZigZag coverage route stays inside the parcel because the upstream planner can create exterior connectors between sweep intervals.
 
 ## Update procedure
 
