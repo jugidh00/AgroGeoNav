@@ -9,9 +9,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from geozigzag_loader import DEFAULT_GEOZIGZAG_PATH, import_geozigzag
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-DEFAULT_GEOZIGZAG_PATH = SCRIPT_DIR.parent.parent / "GeoZigZag"
 DEFAULT_OUTPUT_DIR = SCRIPT_DIR / "outputs" / "smoke-test"
 
 # Synthetic, convex WGS84 rectangle near Leon. It is not project field data.
@@ -43,28 +43,6 @@ def parse_args() -> argparse.Namespace:
         help="Directory for route.geojson and waypoints_wgs84.yaml.",
     )
     return parser.parse_args()
-
-
-def import_geozigzag(repository: Path) -> Path:
-    repository = repository.expanduser().resolve()
-    package = repository / "geozigzag"
-    if not (package.is_dir() and (package / "__init__.py").is_file()):
-        raise RuntimeError(
-            f"GeoZigZag was not found at '{repository}'. Expected a geozigzag package directory. "
-            "Pass --geozigzag-path with the external repository location."
-        )
-
-    sys.path.insert(0, str(repository))
-    import geozigzag  # noqa: PLC0415
-
-    module_path = Path(geozigzag.__file__).resolve()
-    try:
-        module_path.relative_to(package)
-    except ValueError as error:
-        raise RuntimeError(
-            f"Imported GeoZigZag module from '{module_path}', not from '{package}'."
-        ) from error
-    return module_path
 
 
 def require_finite(values: dict[str, Any], fields: tuple[str, ...], description: str) -> None:
