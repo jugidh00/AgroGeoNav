@@ -11,7 +11,9 @@ Aplicacion cartografica desarrollada con Vue 3, TypeScript, Vite y ArcGIS Maps S
 - Enriquecimiento de atributos mediante el servicio `recinfoparc`.
 - Visualizacion tematica por uso SIGPAC, con popup y leyenda.
 
-El siguiente paso preparara los recintos seleccionados para su uso como zonas de mision.
+## Routing GeoZigZag
+
+El flujo de terminal para validar `field.geojson`, generar cobertura y diagnosticar rechazos se documenta en [routing/README.md](routing/README.md). `npm run dev` no ejecuta estos comandos.
 
 ## Comandos
 
