@@ -16,6 +16,7 @@ dist-ssr
 # Generated NDVI rasters
 sentinel_ndvi/outputs/
 routing/.venv/
+sentinel_ndvi/.venv/
 routing/outputs/
 __pycache__/
 *.py[cod]

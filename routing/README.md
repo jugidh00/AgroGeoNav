@@ -35,6 +35,30 @@ py -3.14 -m venv .\routing\.venv
 
 If the local Python launcher has another compatible version, replace `py -3.14` with that explicit interpreter while retaining the isolated `routing/.venv` environment.
 
+## Complete workflow
+
+1. In the web application, select one parcel as a mission area.
+2. Download the application's `field.geojson` export for the selected parcel or parcels.
+3. Validate and adapt the file with `check_field.py` before attempting coverage generation.
+4. Generate and validate coverage with `plan_coverage.py`, selecting `--mission-area-id` when the download contains multiple Features.
+5. Treat a successful command as a geometrically contained route ready for the two exported interchange files, or treat a segment-containment error as a rejected route with no route files published.
+6. For a successful run, locate `route.geojson` and `waypoints_wgs84.yaml` under the new `routing/outputs/coverage/run-<uuid>/` directory printed by the command.
+
+From `arcgis-leon`, the validation command is ".\routing\.venv\Scripts\python.exe .\routing\check_field.py --field \"RUTA_A_FIELD.GEOJSON\"" and the automatic-direction coverage command is ".\routing\.venv\Scripts\python.exe .\routing\plan_coverage.py --field \"RUTA_A_FIELD.GEOJSON\" --row-spacing-m 4 --point-spacing-m 2".
+
+```powershell
+.\routing\.venv\Scripts\python.exe .\routing\check_field.py --field "C:\Users\Jairo\Downloads\field.geojson"
+.\routing\.venv\Scripts\python.exe .\routing\plan_coverage.py --field "C:\Users\Jairo\Downloads\field.geojson" --row-spacing-m 4 --point-spacing-m 2
+```
+
+## Observed results
+
+The accepted automatic-direction run used missionAreaId `24:93:0:0:118:270:1`, 4 m row spacing and 2 m point spacing. It produced 2885 waypoints, 5963.80 m of route length and 36 clipped coverage sweep intervals; all 2884 complete segments passed containment validation, and GeoJSON and YAML files were exported.
+
+The rejected automatic-direction run used the new download `field (1).geojson` and missionAreaId `24:93:0:0:118:385:1`. Its selected geometry was a Polygon with one ring and 23 vertices without the closing coordinate; with 4 m row spacing and 2 m point spacing, segments 781, 852 and 2104 were exterior, so no route files were published.
+
+The earlier 90-degree trial for missionAreaId `24:93:0:0:118:270:1` is separate from the accepted automatic-direction run. Its rejected segment 2926 had about 2.85 m of length outside the original parcel; this is not the maximum distance from the parcel boundary, which has not been determined.
+
 ## Run
 
 From `arcgis-leon`, run the main command ".\routing\.venv\Scripts\python.exe .\routing\check_geozigzag.py".
@@ -84,10 +108,10 @@ If multiple Features are present and no identifier is provided, the command list
 
 ## Generate coverage
 
-From `arcgis-leon`, generate and validate coverage with ".\routing\.venv\Scripts\python.exe .\routing\plan_coverage.py --field \"RUTA_A_FIELD.GEOJSON\" --row-spacing-m 4 --point-spacing-m 2 --row-direction-deg 90".
+From `arcgis-leon`, generate and validate coverage with automatic direction using ".\routing\.venv\Scripts\python.exe .\routing\plan_coverage.py --field \"RUTA_A_FIELD.GEOJSON\" --row-spacing-m 4 --point-spacing-m 2".
 
 ```powershell
-.\routing\.venv\Scripts\python.exe .\routing\plan_coverage.py --field "C:\Users\Jairo\Downloads\field.geojson" --row-spacing-m 4 --point-spacing-m 2 --row-direction-deg 90
+.\routing\.venv\Scripts\python.exe .\routing\plan_coverage.py --field "C:\Users\Jairo\Downloads\field.geojson" --row-spacing-m 4 --point-spacing-m 2
 ```
 
 To activate the isolated environment first, run ".\routing\.venv\Scripts\Activate.ps1" and then "python .\routing\plan_coverage.py --field \"RUTA_A_FIELD.GEOJSON\" --row-spacing-m 4 --point-spacing-m 2".
@@ -109,11 +133,11 @@ When the input has multiple parcels, add "--mission-area-id \"IDENTIFICADOR\"" t
 
 The command projects the field and every full route segment with GeoZigZag's local equirectangular ENU transform, then requires Shapely containment of every `LineString` segment. Contact with the boundary is allowed and the explicit numerical tolerance is 0.000001 m.
 
-If a segment leaves a concave parcel, the command reports its count and indices, exits with an error and publishes no files. It does not clip, repair or reconnect the route, because GeoZigZag can create exterior connectors between clipped coverage intervals.
+If a segment leaves the parcel, the command reports its count and indices, exits with an error and publishes no files. GeoZigZag can create exterior connectors between clipped coverage intervals, but this concavity message describes a possible cause and does not demonstrate the concrete cause of every rejection; the command does not clip, repair or reconnect the route.
 
 Successful exports use GeoZigZag's `route.geojson` and `waypoints_wgs84.yaml` functions, validate equal ordered waypoint sequences and normalized YAML quaternions, then publish them in a new `run-<uuid>` directory below `routing/outputs/coverage` by default. The default base path is resolved from the script location; an explicit relative `--field`, `--out` or `--geozigzag-path` path is resolved from the current PowerShell directory.
 
-The segment-containment check does not establish robot viability: vehicle width, turning radius, headlands, obstacles, terrain and NDVI costs are not considered. Exporting the YAML file is only an interchange artifact and does not integrate ROS 2.
+The segment-containment check does not establish robot viability: vehicle width, turning radius, headlands, obstacles, terrain and NDVI costs are not considered. `npm run dev` does not execute routing, which is currently run from the terminal. Exporting the YAML file is only an interchange artifact and does not integrate NavMap, ROS 2 or Gazebo.
 
 ## Diagnose a rejected segment
 
