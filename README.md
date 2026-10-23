@@ -15,6 +15,8 @@ Aplicacion cartografica desarrollada con Vue 3, TypeScript, Vite y ArcGIS Maps S
 
 El flujo de terminal para validar `field.geojson`, generar cobertura y diagnosticar rechazos se documenta en [routing/README.md](routing/README.md). `npm run dev` no ejecuta estos comandos.
 
+En el panel «Misión», pulsa «Cargar ruta» y selecciona el `route.geojson` o `.json` exportado por GeoZigZag, por ejemplo desde `routing/outputs/coverage/run-<uuid>/route.geojson`; el archivo se lee solo en el navegador y debe pesar como máximo 5 MiB. «Ruta cargada» confirma la estructura y coherencia del exportador, pero no certifica la contención en una parcela ni la viabilidad de un robot; los controles para ocultar, centrar o retirar la ruta se añadirán en una fase posterior.
+
 ## Comandos
 
 ```bash

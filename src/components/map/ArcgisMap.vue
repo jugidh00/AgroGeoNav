@@ -15,6 +15,9 @@ const {
   error,
   selectedMissionAreas,
   ndviVisible,
+  routeFileName,
+  routeLoading,
+  routeError,
   initialize,
   destroy,
   removeMissionAreaFromMap,
@@ -22,6 +25,7 @@ const {
   exportMission,
   exportFieldGeoJSON,
   setNdviVisible,
+  loadRoute,
 } = useArcgisMap();
 
 const ndviControlContainer = ref<HTMLDivElement | null>(null);
@@ -115,10 +119,14 @@ onBeforeUnmount(() => {
       class="arcgis-map__mission"
       :mission-areas="selectedMissionAreas"
       :export-error="exportError"
+      :route-file-name="routeFileName"
+      :route-loading="routeLoading"
+      :route-error="routeError"
       @remove="removeMissionAreaFromMap"
       @clear="clearMissionSelection"
       @download="downloadMission"
       @download-geometry="downloadGeometry"
+      @load-route="loadRoute"
     />
 
     <div

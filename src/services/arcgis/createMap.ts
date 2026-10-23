@@ -24,9 +24,15 @@ import {
 } from './createMissionAreaLayer';
 import { createAreaSelectionSketch } from './createAreaSelectionSketch';
 import { createBaseMap } from './createBaseMap';
+import {
+    createRouteLayer,
+    createWaypointLayer,
+    updateRouteGraphics,
+} from './createRouteLayers';
 import { filterSigpacFeaturesBySelection } from './filterSigpacFeaturesBySelection';
 import { projectSelectionGeometry } from './projectSelectionGeometry';
 import type { MissionArea } from '../../types/MissionArea';
+import type { GeoZigZagRoute } from '../routes/parseGeoZigZagRouteGeoJSON';
 
 interface CreateMapOptions {
     onMissionAreaToggled?: (feature: Graphic) => MissionArea[];
@@ -60,6 +66,8 @@ export async function createMap(
     const recintosLayer = createDynamicSigpacRecintosLayer();
     const areaSelectionLayer = createAreaSelectionLayer();
     const missionAreaLayer = createMissionAreaLayer();
+    const routeLayer = createRouteLayer();
+    const waypointLayer = createWaypointLayer();
     const ndviLayersByMissionAreaId = new globalThis.Map<string, NdviLayerEntry>();
     let currentSigpacRequestController: AbortController | null = null;
     let ndviLayersVisible = true;
@@ -67,6 +75,10 @@ export async function createMap(
     function setMissionAreas(missionAreas: MissionArea[]) {
         updateMissionAreaGraphics(missionAreaLayer, missionAreas);
         syncNdviLayers(missionAreas);
+    }
+
+    function setRoute(route: GeoZigZagRoute | null) {
+        return updateRouteGraphics(routeLayer, waypointLayer, route);
     }
 
     function removeNdviLayer(missionAreaId: string) {
@@ -264,7 +276,7 @@ export async function createMap(
     
     const map = new Map({
         basemap: basemapResult.basemap ?? undefined,
-        layers: [recintosLayer, missionAreaLayer, areaSelectionLayer],
+        layers: [recintosLayer, missionAreaLayer, routeLayer, waypointLayer, areaSelectionLayer],
     });
 
     const view = new MapView({
@@ -314,6 +326,19 @@ export async function createMap(
     });
     view.ui.add(areaSelectionSketch, 'top-right');
 
+    function dispose() {
+        currentSigpacRequestController?.abort();
+        currentSigpacRequestController = null;
+        updateRouteGraphics(routeLayer, waypointLayer, null);
+        view.ui.remove(areaSelectionSketch);
+
+        for (const { groupLayer } of ndviLayersByMissionAreaId.values()) {
+            map.remove(groupLayer);
+        }
+
+        ndviLayersByMissionAreaId.clear();
+    }
+
     return { 
         map, 
         view,
@@ -321,5 +346,7 @@ export async function createMap(
         basemapLoaded: basemapResult.loaded,
         setMissionAreas,
         setNdviLayersVisible,
+        setRoute,
+        dispose,
     };
 }

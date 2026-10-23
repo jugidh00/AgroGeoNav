@@ -1,0 +1,81 @@
+import Graphic from '@arcgis/core/Graphic';
+import Point from '@arcgis/core/geometry/Point';
+import Polyline from '@arcgis/core/geometry/Polyline';
+import GraphicsLayer from '@arcgis/core/layers/GraphicsLayer';
+import SimpleLineSymbol from '@arcgis/core/symbols/SimpleLineSymbol';
+import SimpleMarkerSymbol from '@arcgis/core/symbols/SimpleMarkerSymbol';
+
+import type { GeoZigZagRoute } from '../routes/parseGeoZigZagRouteGeoJSON';
+
+const WGS84_SPATIAL_REFERENCE = { wkid: 4326 };
+
+function createRouteSymbol(): SimpleLineSymbol {
+  return new SimpleLineSymbol({
+    color: '#f97316',
+    width: 3,
+  });
+}
+
+function createWaypointSymbol(): SimpleMarkerSymbol {
+  return new SimpleMarkerSymbol({
+    color: '#fff7ed',
+    outline: {
+      color: '#9a3412',
+      width: 1,
+    },
+    size: 4,
+    style: 'circle',
+  });
+}
+
+export function createRouteLayer(): GraphicsLayer {
+  return new GraphicsLayer({
+    id: 'route-layer',
+    title: 'Ruta cargada',
+    listMode: 'hide',
+  });
+}
+
+export function createWaypointLayer(): GraphicsLayer {
+  return new GraphicsLayer({
+    id: 'waypoint-layer',
+    title: 'Waypoints de ruta',
+    listMode: 'hide',
+  });
+}
+
+export function updateRouteGraphics(
+  routeLayer: GraphicsLayer,
+  waypointLayer: GraphicsLayer,
+  route: GeoZigZagRoute | null,
+): Polyline | null {
+  routeLayer.removeAll();
+  waypointLayer.removeAll();
+
+  if (!route) {
+    return null;
+  }
+
+  const geometry = new Polyline({
+    paths: [route.coordinates],
+    spatialReference: WGS84_SPATIAL_REFERENCE,
+  });
+
+  routeLayer.add(new Graphic({
+    geometry,
+    symbol: createRouteSymbol(),
+    popupTemplate: null,
+  }));
+
+  waypointLayer.addMany(route.waypoints.map((coordinates) => new Graphic({
+    geometry: new Point({
+      longitude: coordinates[0],
+      latitude: coordinates[1],
+      spatialReference: WGS84_SPATIAL_REFERENCE,
+    }),
+    symbol: createWaypointSymbol(),
+    popupTemplate: null,
+  })));
+
+  return geometry;
+}
