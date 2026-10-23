@@ -26,6 +26,7 @@ import { createAreaSelectionSketch } from './createAreaSelectionSketch';
 import { createBaseMap } from './createBaseMap';
 import {
     createRouteLayer,
+    createOutsideRouteSegmentsLayer,
     createWaypointLayer,
     updateRouteGraphics,
 } from './createRouteLayers';
@@ -40,8 +41,8 @@ interface CreateMapOptions {
 }
 
 interface NdviLayerEntry {
-    groupLayer: GroupLayer;
-    rasterUrl: string;
+  groupLayer: GroupLayer;
+  rasterUrl: string;
 }
 
 async function clearFeatureLayer(layer: FeatureLayer) {
@@ -67,6 +68,7 @@ export async function createMap(
     const areaSelectionLayer = createAreaSelectionLayer();
     const missionAreaLayer = createMissionAreaLayer();
     const routeLayer = createRouteLayer();
+    const outsideRouteSegmentsLayer = createOutsideRouteSegmentsLayer();
     const waypointLayer = createWaypointLayer();
     const ndviLayersByMissionAreaId = new globalThis.Map<string, NdviLayerEntry>();
     let currentSigpacRequestController: AbortController | null = null;
@@ -78,7 +80,7 @@ export async function createMap(
     }
 
     function setRoute(route: GeoZigZagRoute | null) {
-        return updateRouteGraphics(routeLayer, waypointLayer, route);
+        return updateRouteGraphics(routeLayer, outsideRouteSegmentsLayer, waypointLayer, route);
     }
 
     function removeNdviLayer(missionAreaId: string) {
@@ -134,8 +136,8 @@ export async function createMap(
                 groupLayer.visible = ndviLayersVisible;
 
                 ndviLayersByMissionAreaId.set(missionArea.id, {
-                    groupLayer,
-                    rasterUrl: getNdviRasterUrl(filename),
+                  groupLayer,
+                  rasterUrl: getNdviRasterUrl(filename),
                 });
                 map.add(groupLayer, map.layers.indexOf(missionAreaLayer));
                 console.log('Grupo NDVI recortado añadido:', groupLayer);
@@ -276,7 +278,7 @@ export async function createMap(
     
     const map = new Map({
         basemap: basemapResult.basemap ?? undefined,
-        layers: [recintosLayer, missionAreaLayer, routeLayer, waypointLayer, areaSelectionLayer],
+        layers: [recintosLayer, missionAreaLayer, routeLayer, outsideRouteSegmentsLayer, waypointLayer, areaSelectionLayer],
     });
 
     const view = new MapView({
@@ -329,7 +331,7 @@ export async function createMap(
     function dispose() {
         currentSigpacRequestController?.abort();
         currentSigpacRequestController = null;
-        updateRouteGraphics(routeLayer, waypointLayer, null);
+        updateRouteGraphics(routeLayer, outsideRouteSegmentsLayer, waypointLayer, null);
         view.ui.remove(areaSelectionSketch);
 
         for (const { groupLayer } of ndviLayersByMissionAreaId.values()) {

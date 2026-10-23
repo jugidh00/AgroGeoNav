@@ -28,6 +28,13 @@ function createWaypointSymbol(): SimpleMarkerSymbol {
   });
 }
 
+function createOutsideSegmentSymbol(): SimpleLineSymbol {
+  return new SimpleLineSymbol({
+    color: '#dc2626',
+    width: 5,
+  });
+}
+
 export function createRouteLayer(): GraphicsLayer {
   return new GraphicsLayer({
     id: 'route-layer',
@@ -44,12 +51,22 @@ export function createWaypointLayer(): GraphicsLayer {
   });
 }
 
+export function createOutsideRouteSegmentsLayer(): GraphicsLayer {
+  return new GraphicsLayer({
+    id: 'outside-route-segments-layer',
+    title: 'Tramos fuera de la parcela',
+    listMode: 'hide',
+  });
+}
+
 export function updateRouteGraphics(
   routeLayer: GraphicsLayer,
+  outsideRouteSegmentsLayer: GraphicsLayer,
   waypointLayer: GraphicsLayer,
   route: GeoZigZagRoute | null,
 ): Polyline | null {
   routeLayer.removeAll();
+  outsideRouteSegmentsLayer.removeAll();
   waypointLayer.removeAll();
 
   if (!route) {
@@ -66,6 +83,17 @@ export function updateRouteGraphics(
     symbol: createRouteSymbol(),
     popupTemplate: null,
   }));
+
+  if (route.containment?.status === 'outside') {
+    outsideRouteSegmentsLayer.addMany(route.containment.outsideSegmentIndices.map((index) => new Graphic({
+      geometry: new Polyline({
+        paths: [[route.coordinates[index], route.coordinates[index + 1]]],
+        spatialReference: WGS84_SPATIAL_REFERENCE,
+      }),
+      symbol: createOutsideSegmentSymbol(),
+      popupTemplate: null,
+    })));
+  }
 
   waypointLayer.addMany(route.waypoints.map((coordinates) => new Graphic({
     geometry: new Point({

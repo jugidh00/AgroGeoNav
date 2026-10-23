@@ -41,8 +41,8 @@ If the local Python launcher has another compatible version, replace `py -3.14` 
 2. Download the application's `field.geojson` export for the selected parcel or parcels.
 3. Validate and adapt the file with `check_field.py` before attempting coverage generation.
 4. Generate and validate coverage with `plan_coverage.py`, selecting `--mission-area-id` when the download contains multiple Features.
-5. Treat a successful command as a geometrically contained route ready for the two exported interchange files, or treat a segment-containment error as a rejected route with no route files published.
-6. For a successful run, locate `route.geojson` and `waypoints_wgs84.yaml` under the new `routing/outputs/coverage/run-<uuid>/` directory printed by the command.
+5. Treat a successful command as a geometrically contained route ready for the two exported interchange files, or treat a segment-containment failure as a rejected route with one GeoJSON diagnostic and a non-zero exit status.
+6. For a successful run, locate `route.geojson` and `waypoints_wgs84.yaml` under the new `routing/outputs/coverage/run-<uuid>/` directory printed by the command; for a rejected run, load the printed absolute path to `rejected_route.geojson` under `routing/outputs/diagnostics/rejected-route-<uuid>/` and do not expect a YAML file.
 
 From `arcgis-leon`, the validation command is ".\routing\.venv\Scripts\python.exe .\routing\check_field.py --field \"RUTA_A_FIELD.GEOJSON\"" and the automatic-direction coverage command is ".\routing\.venv\Scripts\python.exe .\routing\plan_coverage.py --field \"RUTA_A_FIELD.GEOJSON\" --row-spacing-m 4 --point-spacing-m 2".
 
@@ -55,7 +55,7 @@ From `arcgis-leon`, the validation command is ".\routing\.venv\Scripts\python.ex
 
 The accepted automatic-direction run used missionAreaId `24:93:0:0:118:270:1`, 4 m row spacing and 2 m point spacing. It produced 2885 waypoints, 5963.80 m of route length and 36 clipped coverage sweep intervals; all 2884 complete segments passed containment validation, and GeoJSON and YAML files were exported.
 
-The rejected automatic-direction run used the new download `field (1).geojson` and missionAreaId `24:93:0:0:118:385:1`. Its selected geometry was a Polygon with one ring and 23 vertices without the closing coordinate; with 4 m row spacing and 2 m point spacing, segments 781, 852 and 2104 were exterior, so no route files were published.
+The earlier rejected automatic-direction run used the download `field (1).geojson` and missionAreaId `24:93:0:0:118:385:1`. Its selected geometry was a Polygon with one ring and 23 vertices without the closing coordinate; with 4 m row spacing and 2 m point spacing, segments 781, 852 and 2104 were exterior. This historical result must not be forced for future executions.
 
 The earlier 90-degree trial for missionAreaId `24:93:0:0:118:270:1` is separate from the accepted automatic-direction run. Its rejected segment 2926 had about 2.85 m of length outside the original parcel; this is not the maximum distance from the parcel boundary, which has not been determined.
 
@@ -133,9 +133,9 @@ When the input has multiple parcels, add "--mission-area-id \"IDENTIFICADOR\"" t
 
 The command projects the field and every full route segment with GeoZigZag's local equirectangular ENU transform, then requires Shapely containment of every `LineString` segment. Contact with the boundary is allowed and the explicit numerical tolerance is 0.000001 m.
 
-If a segment leaves the parcel, the command reports its count and indices, exits with an error and publishes no files. GeoZigZag can create exterior connectors between clipped coverage intervals, but this concavity message describes a possible cause and does not demonstrate the concrete cause of every rejection; the command does not clip, repair or reconnect the route.
+If a segment leaves the parcel, the command reports its count and zero-based indices, exits with an error and publishes only `rejected_route.geojson` in a new diagnostics directory; it does not publish YAML for that execution. The GeoJSON keeps the complete LineString and all indexed Point waypoints, and its LineString properties contain `containment` with status, the unchanged `0.000001 m` tolerance, total segment count, exterior segment count and indices; segment `i` joins waypoint `i` to waypoint `i + 1`. GeoZigZag can create exterior connectors between clipped coverage intervals, but this is only a possible cause and does not demonstrate the concrete cause of every rejection; the command does not clip, repair or reconnect the route.
 
-Successful exports use GeoZigZag's `route.geojson` and `waypoints_wgs84.yaml` functions, validate equal ordered waypoint sequences and normalized YAML quaternions, then publish them in a new `run-<uuid>` directory below `routing/outputs/coverage` by default. The default base path is resolved from the script location; an explicit relative `--field`, `--out` or `--geozigzag-path` path is resolved from the current PowerShell directory.
+Successful exports use GeoZigZag's `route.geojson` and `waypoints_wgs84.yaml` functions, validate equal ordered waypoint sequences and normalized YAML quaternions, add contained-route metadata, then publish them in a new `run-<uuid>` directory below `routing/outputs/coverage` by default. The default diagnostics base is `routing/outputs/diagnostics`; an explicit relative `--field`, `--out`, `--diagnostics-out` or `--geozigzag-path` path is resolved from the current PowerShell directory.
 
 The segment-containment check does not establish robot viability: vehicle width, turning radius, headlands, obstacles, terrain and NDVI costs are not considered. `npm run dev` does not execute routing, which is currently run from the terminal. Exporting the YAML file is only an interchange artifact and does not integrate NavMap, ROS 2 or Gazebo.
 

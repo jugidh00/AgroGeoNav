@@ -3,6 +3,9 @@ import { computed, ref } from 'vue';
 
 import type { MissionArea } from '../../types/MissionArea';
 import MissionAreaCard from './MissionAreaCard.vue';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 
 const props = defineProps<{
   missionAreas: MissionArea[];
@@ -10,6 +13,7 @@ const props = defineProps<{
   routeFileName: string | null;
   routeLoading: boolean;
   routeError: string | null;
+  routeContainmentStatus: 'legacy' | 'contained' | 'outside';
 }>();
 
 const emit = defineEmits<{
@@ -29,7 +33,7 @@ const isDownloadDisabled = computed(() =>
   props.missionAreas.length === 0 || hasLoadingNdvi.value,
 );
 const downloadBlockedMessage = computed(() =>
-  hasLoadingNdvi.value ? 'Espera a que finalice el procesamiento NDVI' : undefined,
+  hasLoadingNdvi.value ? t('mission.waitForNdvi') : undefined,
 );
 
 function openRoutePicker() {
@@ -56,10 +60,10 @@ function handleRouteFileChange(event: Event) {
       type="button"
       :aria-expanded="isOpen"
       aria-controls="mission-area-drawer"
-      aria-label="Desplegar misión"
+      :aria-label="t('mission.expand')"
       @click="isOpen = true"
     >
-      <span>Misión · {{ missionAreas.length }}</span>
+      <span>{{ t('mission.title') }} · {{ missionAreas.length }}</span>
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg>
     </button>
 
@@ -68,12 +72,12 @@ function handleRouteFileChange(event: Event) {
       class="mission-area-panel__drawer"
       :class="{ 'mission-area-panel__drawer--open': isOpen }"
       :aria-hidden="!isOpen"
-      aria-label="Misión"
+      :aria-label="t('mission.title')"
     >
       <header class="mission-area-panel__header">
         <div class="mission-area-panel__heading">
-          <h2>Misión</h2>
-          <span class="mission-area-panel__count" :aria-label="`${missionAreas.length} recintos seleccionados`">
+          <h2>{{ t('mission.title') }}</h2>
+          <span class="mission-area-panel__count" :aria-label="t('mission.selectedCount', { count: missionAreas.length })">
             {{ missionAreas.length }}
           </span>
         </div>
@@ -81,7 +85,7 @@ function handleRouteFileChange(event: Event) {
           class="mission-area-panel__collapse"
           type="button"
           :aria-expanded="isOpen"
-          aria-label="Plegar misión"
+          :aria-label="t('mission.collapse')"
           @click="isOpen = false"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg>
@@ -90,7 +94,7 @@ function handleRouteFileChange(event: Event) {
 
       <div class="mission-area-panel__content">
       <p v-if="missionAreas.length === 0" class="mission-area-panel__empty">
-        Todavía no hay zonas seleccionadas. Dibuja una zona en el mapa, consulta SIGPAC y añade un recinto a la misión.
+        {{ t('mission.empty') }}
       </p>
       <ul v-else class="mission-area-panel__list">
         <li v-for="missionArea in missionAreas" :key="missionArea.id">
@@ -110,10 +114,16 @@ function handleRouteFileChange(event: Event) {
           {{ exportError }}
         </p>
         <p v-if="routeLoading" class="mission-area-panel__route-status" role="status">
-          Cargando ruta...
+          {{ t('coverage.loading') }}
+        </p>
+        <p v-else-if="routeContainmentStatus === 'outside'" class="mission-area-panel__route-status mission-area-panel__route-status--outside">
+          {{ t('coverage.outside', { filename: routeFileName }) }}
+        </p>
+        <p v-else-if="routeContainmentStatus === 'contained'" class="mission-area-panel__route-status">
+          {{ t('coverage.contained', { filename: routeFileName }) }}
         </p>
         <p v-else-if="routeFileName" class="mission-area-panel__route-status">
-          Ruta cargada: {{ routeFileName }}
+          {{ t('coverage.loaded', { filename: routeFileName }) }}
         </p>
         <p v-if="routeError" class="mission-area-panel__export-error" role="alert">
           {{ routeError }}
@@ -131,7 +141,7 @@ function handleRouteFileChange(event: Event) {
           :disabled="routeLoading"
           @click="openRoutePicker"
         >
-          Cargar ruta
+          {{ t('coverage.load') }}
         </button>
         <button
           class="mission-area-panel__download"
@@ -141,7 +151,7 @@ function handleRouteFileChange(event: Event) {
           :aria-describedby="downloadBlockedMessage ? 'mission-download-help' : undefined"
           @click="emit('download')"
         >
-          Descargar misión
+          {{ t('mission.download') }}
         </button>
         <button
           class="mission-area-panel__download-geometry"
@@ -149,7 +159,7 @@ function handleRouteFileChange(event: Event) {
           :disabled="missionAreas.length === 0"
           @click="emit('downloadGeometry')"
         >
-          Descargar geometría
+          {{ t('mission.downloadGeometry') }}
         </button>
         <button
           class="mission-area-panel__clear"
@@ -157,7 +167,7 @@ function handleRouteFileChange(event: Event) {
           :disabled="missionAreas.length === 0"
           @click="emit('clear')"
         >
-          Limpiar misión
+          {{ t('mission.clear') }}
         </button>
       </footer>
     </aside>
@@ -186,6 +196,7 @@ h2 { margin: 0; color: var(--app-text); font-size: .78rem; font-weight: 800; let
 .mission-area-panel__download-help { color: var(--app-text-muted); }
 .mission-area-panel__export-error { color: var(--app-danger); }
 .mission-area-panel__route-status { color: var(--app-text-muted); }
+.mission-area-panel__route-status--outside { color: #b91c1c; font-weight: 700; }
 .mission-area-panel__route-input { display: none; }
 .mission-area-panel__download, .mission-area-panel__download-geometry, .mission-area-panel__load-route, .mission-area-panel__clear { padding: .4rem .65rem; border-radius: var(--app-radius-sm); font: 600 .8rem/1.3 inherit; }
 .mission-area-panel__download { grid-column: 1 / -1; color: white; background: var(--app-selection); border: 1px solid var(--app-selection); cursor: pointer; }

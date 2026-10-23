@@ -1,4 +1,4 @@
-import { shallowRef, ref, watch } from 'vue';
+import { computed, shallowRef, ref, watch } from 'vue';
 import type Map from '@arcgis/core/Map';
 import type Polyline from '@arcgis/core/geometry/Polyline';
 import type MapView from '@arcgis/core/views/MapView';
@@ -7,6 +7,7 @@ import { createMap } from '../services/arcgis/createMap';
 import { useMission } from './useMission';
 import type { MissionArea } from '../types/MissionArea';
 import { parseGeoZigZagRouteGeoJSON } from '../services/routes/parseGeoZigZagRouteGeoJSON';
+import { t } from '../i18n';
 
 const MAX_ROUTE_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -26,7 +27,9 @@ export function useArcgisMap() {
     const ndviVisible = ref(true);
     const routeFileName = ref<string | null>(null);
     const routeLoading = ref(false);
-    const routeError = ref<string | null>(null);
+    const routeErrorKey = ref<string | null>(null);
+    const routeError = computed(() => routeErrorKey.value ? t(routeErrorKey.value) : null);
+    const routeContainmentStatus = ref<'legacy' | 'contained' | 'outside'>('legacy');
     const {
         selectedMissionAreas,
         removeMissionArea,
@@ -48,7 +51,7 @@ export function useArcgisMap() {
 
     async function initialize() {
         if(!mapContainer.value)  {
-            error.value = 'No existe el contenedor del mapa.'
+            error.value = t('map.containerUnavailable')
             return;
         }
 
@@ -81,7 +84,8 @@ export function useArcgisMap() {
                 console.warn(result.basemapWarning);
             }
         } catch(err) {
-            error.value = err instanceof Error ? err.message : 'No se puedo inicializar el mapa.';
+            console.error('Map initialization failed:', err);
+            error.value = t('map.unavailable');
         } finally {
             loading.value = false;
         }
@@ -123,15 +127,15 @@ export function useArcgisMap() {
     async function loadRoute(file: File) {
         const requestId = ++routeLoadRequestId;
         routeLoading.value = true;
-        routeError.value = null;
+        routeErrorKey.value = null;
 
         try {
             if (!isSupportedRouteFilename(file.name)) {
-                throw new Error('Selecciona un archivo con extensión .geojson o .json.');
+                throw new Error(t('coverage.invalidExtension'));
             }
 
             if (file.size > MAX_ROUTE_FILE_SIZE_BYTES) {
-                throw new Error('El archivo de ruta supera el límite de 5 MiB.');
+                throw new Error(t('coverage.fileTooLarge'));
             }
 
             let value: unknown;
@@ -139,7 +143,7 @@ export function useArcgisMap() {
             try {
                 value = JSON.parse(await file.text()) as unknown;
             } catch {
-                throw new Error('El archivo no contiene JSON válido.');
+                throw new Error(t('coverage.invalidJson'));
             }
 
             const route = parseGeoZigZagRouteGeoJSON(value);
@@ -151,19 +155,27 @@ export function useArcgisMap() {
             const geometry = setRouteOnMap?.(route);
 
             if (!geometry || !view.value) {
-                throw new Error('El mapa no está disponible para mostrar la ruta.');
+                throw new Error(t('coverage.mapUnavailable'));
             }
 
             routeFileName.value = file.name;
+            routeContainmentStatus.value = route.containment?.status ?? 'legacy';
             await view.value.goTo(geometry, { duration: 500 }).catch(() => undefined);
         } catch (loadError) {
             if (requestId !== routeLoadRequestId) {
                 return;
             }
 
-            routeError.value = loadError instanceof Error
-                ? loadError.message
-                : 'No se ha podido cargar la ruta.';
+            console.error('Coverage load failed:', loadError);
+            const knownErrorKeys = [
+                'coverage.invalidExtension',
+                'coverage.fileTooLarge',
+                'coverage.invalidJson',
+                'coverage.mapUnavailable',
+            ];
+            routeErrorKey.value = loadError instanceof Error
+                ? knownErrorKeys.find((key) => loadError.message === t(key)) ?? 'coverage.loadFailed'
+                : 'coverage.loadFailed';
         } finally {
             if (requestId === routeLoadRequestId) {
                 routeLoading.value = false;
@@ -182,6 +194,7 @@ export function useArcgisMap() {
         routeFileName,
         routeLoading,
         routeError,
+        routeContainmentStatus,
         selectedMissionAreas,
         initialize,
         destroy,

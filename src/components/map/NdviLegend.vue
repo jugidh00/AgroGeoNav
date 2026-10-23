@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { NDVI_LEGEND_TICKS, ndviLegendGradient } from '../../config/ndviStyles';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 </script>
 
 <template>
-  <section class="ndvi-legend" aria-label="Leyenda NDVI Sentinel-2">
+  <section class="ndvi-legend" :aria-label="t('ndvi.data')">
     <p class="ndvi-legend__title">NDVI · Sentinel-2</p>
-    <div class="ndvi-legend__labels"><span>Menor NDVI</span><span>Mayor NDVI</span></div>
+    <div class="ndvi-legend__labels"><span>{{ t('ndvi.lower') }}</span><span>{{ t('ndvi.higher') }}</span></div>
     <div class="ndvi-legend__ramp" aria-hidden="true"></div>
-    <div class="ndvi-legend__scale" aria-label="Escala NDVI de menos uno a uno">
+    <div class="ndvi-legend__scale" :aria-label="t('ndvi.scale')">
       <span v-for="tick in NDVI_LEGEND_TICKS" :key="tick">{{ tick }}</span>
     </div>
-    <p class="ndvi-legend__resolution">Resolución Sentinel-2: 10 m</p>
+    <p class="ndvi-legend__resolution">{{ t('ndvi.sentinelResolution', { resolution: 10 }) }}</p>
   </section>
 </template>
 

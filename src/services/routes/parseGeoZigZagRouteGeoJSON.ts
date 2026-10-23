@@ -3,6 +3,13 @@ export type Wgs84Position = [longitude: number, latitude: number];
 export interface GeoZigZagRoute {
   coordinates: Wgs84Position[];
   waypoints: Wgs84Position[];
+  containment?: RouteContainment;
+}
+
+export interface RouteContainment {
+  status: 'contained' | 'outside';
+  toleranceM: number;
+  outsideSegmentIndices: number[];
 }
 
 type UnknownRecord = Record<string, unknown>;
@@ -48,6 +55,68 @@ function parseFeatureCollection(value: unknown): UnknownRecord[] {
   }
 
   return value.features;
+}
+
+function parseContainment(properties: UnknownRecord, totalSegments: number): RouteContainment | undefined {
+  if (!Object.prototype.hasOwnProperty.call(properties, 'containment')) {
+    return undefined;
+  }
+
+  const containment = properties.containment;
+
+  if (!isRecord(containment)) {
+    throw new Error('Los metadatos de contención de la ruta no son válidos.');
+  }
+
+  const {
+    status,
+    segment_tolerance_m: toleranceM,
+    total_segments: declaredTotalSegments,
+    outside_segment_count: outsideSegmentCount,
+    outside_segment_indices: outsideSegmentIndices,
+    segment_index_description: segmentIndexDescription,
+  } = containment;
+
+  if (
+    (status !== 'contained' && status !== 'outside') ||
+    typeof toleranceM !== 'number' ||
+    !Number.isFinite(toleranceM) ||
+    toleranceM < 0 ||
+    !Number.isInteger(declaredTotalSegments) ||
+    declaredTotalSegments !== totalSegments ||
+    !Number.isInteger(outsideSegmentCount) ||
+    (outsideSegmentCount as number) < 0 ||
+    !Array.isArray(outsideSegmentIndices) ||
+    outsideSegmentIndices.length !== (outsideSegmentCount as number) ||
+    typeof segmentIndexDescription !== 'string'
+  ) {
+    throw new Error('Los metadatos de contención de la ruta son incoherentes.');
+  }
+
+  const parsedOutsideSegmentIndices = outsideSegmentIndices as number[];
+
+  let previousIndex = -1;
+
+  for (const index of parsedOutsideSegmentIndices) {
+    if (!Number.isInteger(index) || index < 0 || index >= totalSegments || index <= previousIndex) {
+      throw new Error('Los índices de segmentos exteriores no son válidos.');
+    }
+
+    previousIndex = index;
+  }
+
+  if (
+    (status === 'contained' && parsedOutsideSegmentIndices.length !== 0) ||
+    (status === 'outside' && parsedOutsideSegmentIndices.length === 0)
+  ) {
+    throw new Error('El estado de contención no coincide con los segmentos exteriores.');
+  }
+
+  return {
+    status,
+    toleranceM,
+    outsideSegmentIndices: [...parsedOutsideSegmentIndices] as number[],
+  };
 }
 
 export function parseGeoZigZagRouteGeoJSON(value: unknown): GeoZigZagRoute {
@@ -125,5 +194,9 @@ export function parseGeoZigZagRouteGeoJSON(value: unknown): GeoZigZagRoute {
     throw new Error('Faltan índices de waypoint en la ruta.');
   }
 
-  return { coordinates, waypoints };
+  const containment = parseContainment(properties, coordinates.length - 1);
+
+  return containment
+    ? { coordinates, waypoints, containment }
+    : { coordinates, waypoints };
 }

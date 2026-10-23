@@ -26,6 +26,10 @@ function createCompatibleRoute() {
   };
 }
 
+function setContainment(route: ReturnType<typeof createCompatibleRoute>, containment: unknown) {
+  (route.features[0].properties as Record<string, unknown>).containment = containment;
+}
+
 describe('parseGeoZigZagRouteGeoJSON', () => {
   const realRouteUrl = new URL(
     '../../../routing/outputs/coverage/run-3dcce9f4a10f45098ccac3cbc623441e/route.geojson',
@@ -89,6 +93,52 @@ describe('parseGeoZigZagRouteGeoJSON', () => {
     };
 
     expect(() => parseGeoZigZagRouteGeoJSON(field)).toThrow('exactamente un LineString');
+  });
+
+  it('acepta metadatos de contención correctos', () => {
+    const route = createCompatibleRoute();
+    setContainment(route, {
+      status: 'outside',
+      segment_tolerance_m: 0.000001,
+      total_segments: 1,
+      outside_segment_count: 1,
+      outside_segment_indices: [0],
+      segment_index_description: 'Segment i joins waypoints i and i+1; indices are zero-based.',
+    });
+
+    expect(parseGeoZigZagRouteGeoJSON(route).containment).toEqual({
+      status: 'outside',
+      toleranceM: 0.000001,
+      outsideSegmentIndices: [0],
+    });
+  });
+
+  it('rechaza metadatos de contención con índices fuera de rango', () => {
+    const route = createCompatibleRoute();
+    setContainment(route, {
+      status: 'outside',
+      segment_tolerance_m: 0.000001,
+      total_segments: 1,
+      outside_segment_count: 1,
+      outside_segment_indices: [1],
+      segment_index_description: 'Segment i joins waypoints i and i+1; indices are zero-based.',
+    });
+
+    expect(() => parseGeoZigZagRouteGeoJSON(route)).toThrow('índices de segmentos exteriores');
+  });
+
+  it('rechaza metadatos de contención con un total incoherente', () => {
+    const route = createCompatibleRoute();
+    setContainment(route, {
+      status: 'contained',
+      segment_tolerance_m: 0.000001,
+      total_segments: 2,
+      outside_segment_count: 0,
+      outside_segment_indices: [],
+      segment_index_description: 'Segment i joins waypoints i and i+1; indices are zero-based.',
+    });
+
+    expect(() => parseGeoZigZagRouteGeoJSON(route)).toThrow('metadatos de contención');
   });
 
   it.skipIf(!existsSync(realRouteUrl))('acepta la ruta real de 2885 waypoints cuando está disponible', () => {

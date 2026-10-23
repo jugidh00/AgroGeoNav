@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,6 +11,7 @@ from routing.plan_coverage import (
     CoverageValidationError,
     SEGMENT_TOLERANCE_M,
     publish_validated_route,
+    publish_rejected_route,
     require_segment_containment,
     validate_parameters,
     validate_segments,
@@ -58,24 +60,33 @@ class PlanCoverageTests(unittest.TestCase):
             )
             self.assertTrue(published.geojson_path.is_file())
             self.assertTrue(published.yaml_path.is_file())
+            geojson = json.loads(published.geojson_path.read_text(encoding="utf-8"))
+            containment = geojson["features"][0]["properties"]["containment"]
+            self.assertEqual(containment["status"], "contained")
+            self.assertEqual(containment["outside_segment_indices"], [])
 
-    def test_concave_connector_with_interior_endpoints_is_rejected_without_output(self) -> None:
+    def test_concave_connector_with_interior_endpoints_publishes_only_diagnostic_geojson(self) -> None:
         vertices = self.polygon_from_xy([(0, 0), (10, 0), (10, 10), (6, 10), (6, 4), (4, 4), (4, 10), (0, 10)])
         waypoints = [self.waypoint(2, 8), self.waypoint(8, 8)]
         validation = validate_segments(vertices, waypoints, self.ll_to_xy)
         self.assertEqual(validation.outside_indices, (0,))
         with tempfile.TemporaryDirectory() as temporary:
-            output_base = Path(temporary) / "outputs"
-            with self.assertRaisesRegex(CoverageValidationError, "leave the field polygon"):
-                publish_validated_route(
-                    vertices,
-                    waypoints,
-                    output_base,
-                    self.ll_to_xy,
-                    self.export_geojson,
-                    self.export_ros_yaml,
-                )
-            self.assertFalse(output_base.exists())
+            output_base = Path(temporary) / "diagnostics"
+            published, published_validation = publish_rejected_route(
+                vertices,
+                waypoints,
+                output_base,
+                self.ll_to_xy,
+                self.export_geojson,
+            )
+            self.assertEqual(published_validation, validation)
+            self.assertTrue(published.geojson_path.is_file())
+            self.assertFalse((published.directory / "waypoints_wgs84.yaml").exists())
+            geojson = json.loads(published.geojson_path.read_text(encoding="utf-8"))
+            self.assertEqual(len(geojson["features"]), 3)
+            containment = geojson["features"][0]["properties"]["containment"]
+            self.assertEqual(containment["status"], "outside")
+            self.assertEqual(containment["outside_segment_indices"], [0])
 
     def test_boundary_contact_and_small_tolerance_are_accepted(self) -> None:
         vertices = self.polygon_from_xy([(0, 0), (10, 0), (10, 10), (0, 10)])

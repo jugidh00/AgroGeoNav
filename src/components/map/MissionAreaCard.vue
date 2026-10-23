@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import type { MissionArea } from '../../types/MissionArea';
+import { locale } from '../../i18n';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 
 const props = defineProps<{
   missionArea: MissionArea;
@@ -12,37 +16,37 @@ const emit = defineEmits<{
 function formatSurface(surface: number | null) {
   return surface === null
     ? null
-    : `${surface.toLocaleString('es-ES', { maximumFractionDigits: 4 })} ha`;
+    : t('units.hectares', { value: surface.toLocaleString(locale.value, { maximumFractionDigits: 4 }) });
 }
 
 function formatSlope(slope: number | null) {
   return slope === null
     ? null
-    : `${slope.toLocaleString('es-ES', { maximumFractionDigits: 1 })} % pendiente`;
+    : t('units.slope', { value: slope.toLocaleString(locale.value, { maximumFractionDigits: 1 }) });
 }
 
 function formatAltitude(altitude: number | null) {
   return altitude === null
     ? null
-    : `${altitude.toLocaleString('es-ES', { maximumFractionDigits: 0 })} m`;
+    : t('units.meters', { value: altitude.toLocaleString(locale.value, { maximumFractionDigits: 0 }) });
 }
 
 function formatNdviValue(value: number) {
-  return value.toLocaleString('es-ES', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  return value.toLocaleString(locale.value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 }
 
 function formatAcquisitionDate(value: string) {
-  const dateFormatter = new Intl.DateTimeFormat('es-ES');
+  const dateFormatter = new Intl.DateTimeFormat(locale.value);
 
   return dateFormatter.format(new Date(`${value}T00:00:00`));
 }
 
 function formatCloudCover(value: number) {
-  return `${value.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+  return t('units.percent', { value: value.toLocaleString(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
 }
 
 function formatResolution(resolution: [number, number]) {
-  return `${resolution[0]} × ${resolution[1]} m`;
+  return t('units.resolution', { width: resolution[0], height: resolution[1] });
 }
 </script>
 
@@ -50,8 +54,8 @@ function formatResolution(resolution: [number, number]) {
   <article class="mission-area-card">
     <header class="mission-area-card__header">
       <div>
-        <h3>Recinto {{ props.missionArea.recinto ?? props.missionArea.sigpacReference }}</h3>
-        <p class="mission-area-card__use">{{ props.missionArea.useDescription ?? props.missionArea.use ?? 'Uso no disponible' }}</p>
+        <h3>{{ t('mission.area', { reference: props.missionArea.recinto ?? props.missionArea.sigpacReference }) }}</h3>
+        <p class="mission-area-card__use">{{ props.missionArea.useDescription ?? props.missionArea.use ?? t('mission.unavailableUse') }}</p>
         <p v-if="formatSurface(props.missionArea.surface) || formatSlope(props.missionArea.slope) || formatAltitude(props.missionArea.altitude)" class="mission-area-card__metrics">
           <span v-if="formatSurface(props.missionArea.surface)">{{ formatSurface(props.missionArea.surface) }}</span>
           <span v-if="formatSlope(props.missionArea.slope)">{{ formatSlope(props.missionArea.slope) }}</span>
@@ -61,8 +65,8 @@ function formatResolution(resolution: [number, number]) {
       <button
         class="mission-area-card__remove"
         type="button"
-        aria-label="Quitar recinto"
-        title="Quitar recinto"
+        :aria-label="t('mission.removeArea')"
+        :title="t('mission.removeArea')"
         @click="emit('remove', props.missionArea.id)"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -71,14 +75,14 @@ function formatResolution(resolution: [number, number]) {
       </button>
     </header>
 
-    <section class="mission-area-card__ndvi" aria-label="Datos NDVI">
+    <section class="mission-area-card__ndvi" :aria-label="t('ndvi.data')">
       <div class="mission-area-card__ndvi-heading">
         <span>NDVI</span>
         <span class="mission-area-card__source">Sentinel-2</span>
       </div>
 
       <p v-if="props.missionArea.ndvi.status === 'idle'" class="mission-area-card__status">
-        <span aria-hidden="true">○</span> NDVI pendiente
+        <span aria-hidden="true">○</span> {{ t('ndvi.pending') }}
       </p>
 
       <p
@@ -87,45 +91,45 @@ function formatResolution(resolution: [number, number]) {
         role="status"
       >
         <span class="mission-area-card__spinner" aria-hidden="true"></span>
-        <span>Procesando Sentinel-2<br />Calculando NDVI...</span>
+        <span>{{ t('ndvi.processing') }}<br />{{ t('ndvi.calculating') }}</span>
       </p>
 
       <div v-else-if="props.missionArea.ndvi.status === 'error'" class="mission-area-card__error">
-        <strong>No se pudo calcular el NDVI</strong>
+        <strong>{{ t('ndvi.failed') }}</strong>
         <span v-if="props.missionArea.ndvi.error">{{ props.missionArea.ndvi.error }}</span>
       </div>
 
       <template v-else-if="props.missionArea.ndvi.acquisitionDate && props.missionArea.ndvi.cloudCoverPercent !== undefined && props.missionArea.ndvi.stats && props.missionArea.ndvi.raster">
         <div class="mission-area-card__mean">
-          <span>NDVI medio</span>
+          <span>{{ t('ndvi.mean') }}</span>
           <strong>{{ formatNdviValue(props.missionArea.ndvi.stats.mean) }}</strong>
         </div>
         <dl class="mission-area-card__statistics">
           <div>
-            <dt>Mínimo</dt>
+            <dt>{{ t('ndvi.minimum') }}</dt>
             <dd>{{ formatNdviValue(props.missionArea.ndvi.stats.min) }}</dd>
           </div>
           <div>
-            <dt>Máximo</dt>
+            <dt>{{ t('ndvi.maximum') }}</dt>
             <dd>{{ formatNdviValue(props.missionArea.ndvi.stats.max) }}</dd>
           </div>
         </dl>
         <p class="mission-area-card__resolution">
-          Resolución <strong>{{ formatResolution(props.missionArea.ndvi.raster.resolution) }}</strong>
+          {{ t('ndvi.resolution') }} <strong>{{ formatResolution(props.missionArea.ndvi.raster.resolution) }}</strong>
         </p>
         <dl class="mission-area-card__acquisition">
           <div>
-            <dt>Adquisición</dt>
+            <dt>{{ t('ndvi.acquisition') }}</dt>
             <dd>{{ formatAcquisitionDate(props.missionArea.ndvi.acquisitionDate) }}</dd>
           </div>
           <div>
-            <dt>Nubosidad</dt>
+            <dt>{{ t('ndvi.cloudCover') }}</dt>
             <dd>{{ formatCloudCover(props.missionArea.ndvi.cloudCoverPercent) }}</dd>
           </div>
         </dl>
       </template>
 
-      <p v-else class="mission-area-card__status">Información NDVI no disponible</p>
+      <p v-else class="mission-area-card__status">{{ t('ndvi.unavailable') }}</p>
     </section>
   </article>
 </template>

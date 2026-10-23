@@ -5,7 +5,12 @@ import { useArcgisMap } from '../../composables/useArcgisMap';
 import MissionAreaPanel from './MissionAreaPanel.vue';
 import NdviLegend from './NdviLegend.vue';
 import NdviVisibilityControl from './NdviVisibilityControl.vue';
+import RouteLegend from './RouteLegend.vue';
 import SigpacLegend from './SigpacLegend.vue';
+import LanguageSelector from './LanguageSelector.vue';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 
 const {
   mapContainer,
@@ -18,6 +23,7 @@ const {
   routeFileName,
   routeLoading,
   routeError,
+  routeContainmentStatus,
   initialize,
   destroy,
   removeMissionAreaFromMap,
@@ -29,6 +35,7 @@ const {
 } = useArcgisMap();
 
 const ndviControlContainer = ref<HTMLDivElement | null>(null);
+const languageControlContainer = ref<HTMLDivElement | null>(null);
 const hasNdviResults = computed(() =>
   selectedMissionAreas.value.some((missionArea) => missionArea.ndvi.status === 'success'),
 );
@@ -40,9 +47,8 @@ async function downloadMission() {
   try {
     await exportMission();
   } catch (error) {
-    exportError.value = error instanceof Error
-      ? error.message
-      : 'No se ha podido exportar la misión.';
+    console.error('Mission export failed:', error);
+    exportError.value = t('mission.exportFailed');
   }
 }
 
@@ -52,9 +58,8 @@ async function downloadGeometry() {
   try {
     await exportFieldGeoJSON();
   } catch (error) {
-    exportError.value = error instanceof Error
-      ? error.message
-      : 'No se ha podido exportar la geometría.';
+    console.error('Geometry export failed:', error);
+    exportError.value = t('mission.geometryExportFailed');
   }
 }
 
@@ -68,6 +73,13 @@ watch(view, async (mapView) => {
   if (ndviControlContainer.value) {
     mapView.ui.add(ndviControlContainer.value, {
       position: 'top-left',
+      index: 1,
+    });
+  }
+
+  if (languageControlContainer.value) {
+    mapView.ui.add(languageControlContainer.value, {
+      position: 'top-right',
       index: 1,
     });
   }
@@ -103,7 +115,7 @@ onBeforeUnmount(() => {
     >
       <div class="arcgis-map__loading-card" role="status">
         <span class="arcgis-map__spinner" aria-hidden="true"></span>
-        <span>Cargando visor GIS</span>
+        <span>{{ t('map.loading') }}</span>
       </div>
     </div>
 
@@ -122,12 +134,20 @@ onBeforeUnmount(() => {
       :route-file-name="routeFileName"
       :route-loading="routeLoading"
       :route-error="routeError"
+      :route-containment-status="routeContainmentStatus"
       @remove="removeMissionAreaFromMap"
       @clear="clearMissionSelection"
       @download="downloadMission"
       @download-geometry="downloadGeometry"
       @load-route="loadRoute"
     />
+
+    <div
+      v-if="!error"
+      ref="languageControlContainer"
+    >
+      <LanguageSelector />
+    </div>
 
     <div
       v-if="!error"
@@ -139,8 +159,9 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <aside v-if="!error" class="arcgis-map__legend" aria-label="Leyendas del mapa">
+    <aside v-if="!error" class="arcgis-map__legend" :aria-label="t('map.legends')">
       <SigpacLegend />
+      <RouteLegend v-if="routeFileName" :status="routeContainmentStatus" />
       <NdviLegend v-if="ndviVisible && hasNdviResults" />
     </aside>
   </div>
