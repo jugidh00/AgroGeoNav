@@ -108,7 +108,7 @@ If multiple Features are present and no identifier is provided, the command list
 
 ## Generate coverage
 
-From `arcgis-leon`, generate and validate coverage with automatic direction using ".\routing\.venv\Scripts\python.exe .\routing\plan_coverage.py --field \"RUTA_A_FIELD.GEOJSON\" --row-spacing-m 4 --point-spacing-m 2".
+From `arcgis-leon`, generate and validate coverage with automatic direction using ".\routing\.venv\Scripts\python.exe .\routing\plan_coverage.py --field \"RUTA_A_FIELD.GEOJSON\" --row-spacing-m 4 --point-spacing-m 2". This uses the default 1 m inner margin.
 
 ```powershell
 .\routing\.venv\Scripts\python.exe .\routing\plan_coverage.py --field "C:\Users\Jairo\Downloads\field.geojson" --row-spacing-m 4 --point-spacing-m 2
@@ -131,13 +131,17 @@ When the input has multiple parcels, add "--mission-area-id \"IDENTIFICADOR\"" t
 
 `--row-direction-deg` is optional; GeoZigZag interprets it as an azimuth where 0 is north-south and 90 is east-west, accepts any finite value and normalizes it modulo 180 to the effective range `[0, 180)`. When omitted, GeoZigZag chooses from the longest field edge but does not return the selected direction through its API.
 
+`--inner-margin-m` is a finite, non-negative metre value and defaults to `1`. The original parcel is never changed. The planner projects it into GeoZigZag's local metric ENU plane, creates the working polygon with a negative Shapely buffer, and generates the coverage passes in that inner polygon. Specify another value explicitly to change the inset. The command rejects a margin that empties the working polygon, splits it into multiple parts, or creates holes; select a smaller margin instead of silently discarding geometry.
+
+GeoZigZag does not identify its flattened route segments as passes or connections. The local adapter recreates its clipped sweep intervals with the same ENU sweep mathematics, so working passes and interval transitions are explicit. A transition is kept straight only when its complete segment is contained by the original parcel. Otherwise, the planner builds a visibility graph from its endpoints and original-parcel vertices, accepts only fully contained edges, applies shortest-path search, and samples every selected edge separately at waypoint spacing. This preserves graph vertices and does not create remeshing shortcuts. If no contained connection exists, planning fails without publishing a valid route.
+
 The command projects the field and every full route segment with GeoZigZag's local equirectangular ENU transform, then requires Shapely containment of every `LineString` segment. Contact with the boundary is allowed and the explicit numerical tolerance is 0.000001 m.
 
 If a segment leaves the parcel, the command reports its count and zero-based indices, exits with an error and publishes only `rejected_route.geojson` in a new diagnostics directory; it does not publish YAML for that execution. The GeoJSON keeps the complete LineString and all indexed Point waypoints, and its LineString properties contain `containment` with status, the unchanged `0.000001 m` tolerance, total segment count, exterior segment count and indices; segment `i` joins waypoint `i` to waypoint `i + 1`. GeoZigZag can create exterior connectors between clipped coverage intervals, but this is only a possible cause and does not demonstrate the concrete cause of every rejection; the command does not clip, repair or reconnect the route.
 
-Successful exports use GeoZigZag's `route.geojson` and `waypoints_wgs84.yaml` functions, validate equal ordered waypoint sequences and normalized YAML quaternions, add contained-route metadata, then publish them in a new `run-<uuid>` directory below `routing/outputs/coverage` by default. The default diagnostics base is `routing/outputs/diagnostics`; an explicit relative `--field`, `--out`, `--diagnostics-out` or `--geozigzag-path` path is resolved from the current PowerShell directory.
+Successful exports use GeoZigZag's `route.geojson` and `waypoints_wgs84.yaml` functions, validate equal ordered waypoint sequences and normalized YAML quaternions, add contained-route metadata including `inner_margin_m` and explicit `segment_roles`, then publish them in a new `run-<uuid>` directory below `routing/outputs/coverage` by default. The GeoJSON also includes an optional `working_polygon` feature for the web viewer; older readers can ignore it and the current viewer renders it as a discreet green reference. The default diagnostics base is `routing/outputs/diagnostics`; an explicit relative `--field`, `--out`, `--diagnostics-out` or `--geozigzag-path` path is resolved from the current PowerShell directory.
 
-The segment-containment check does not establish robot viability: vehicle width, turning radius, headlands, obstacles, terrain and NDVI costs are not considered. `npm run dev` does not execute routing, which is currently run from the terminal. Exporting the YAML file is only an interchange artifact and does not integrate NavMap, ROS 2 or Gazebo.
+The final validation still checks every segment after connection sampling and WGS84 conversion against the original parcel, with the unchanged `0.000001 m` numerical tolerance. This establishes geometric containment only: connections may use the band between the working polygon and original boundary, do not maintain a constant margin, and do not prove vehicle width, turning radius, headlands, obstacles, terrain or robot executability. `npm run dev` does not execute routing, which is currently run from the terminal. Exporting the YAML file is only an interchange artifact and does not integrate NavMap, ROS 2 or Gazebo.
 
 ## Diagnose a rejected segment
 

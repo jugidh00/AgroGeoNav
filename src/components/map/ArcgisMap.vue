@@ -24,6 +24,7 @@ const {
   routeLoading,
   routeError,
   routeContainmentStatus,
+  routeHasWorkingPolygon,
   initialize,
   destroy,
   removeMissionAreaFromMap,
@@ -161,7 +162,7 @@ onBeforeUnmount(() => {
 
     <aside v-if="!error" class="arcgis-map__legend" :aria-label="t('map.legends')">
       <SigpacLegend />
-      <RouteLegend v-if="routeFileName" :status="routeContainmentStatus" />
+       <RouteLegend v-if="routeFileName" :status="routeContainmentStatus" :has-working-polygon="routeHasWorkingPolygon" />
       <NdviLegend v-if="ndviVisible && hasNdviResults" />
     </aside>
   </div>

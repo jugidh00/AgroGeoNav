@@ -30,6 +30,7 @@ export function useArcgisMap() {
     const routeErrorKey = ref<string | null>(null);
     const routeError = computed(() => routeErrorKey.value ? t(routeErrorKey.value) : null);
     const routeContainmentStatus = ref<'legacy' | 'contained' | 'outside'>('legacy');
+    const routeHasWorkingPolygon = ref(false);
     const {
         selectedMissionAreas,
         removeMissionArea,
@@ -160,6 +161,7 @@ export function useArcgisMap() {
 
             routeFileName.value = file.name;
             routeContainmentStatus.value = route.containment?.status ?? 'legacy';
+            routeHasWorkingPolygon.value = Boolean(route.workingPolygon);
             await view.value.goTo(geometry, { duration: 500 }).catch(() => undefined);
         } catch (loadError) {
             if (requestId !== routeLoadRequestId) {
@@ -195,6 +197,7 @@ export function useArcgisMap() {
         routeLoading,
         routeError,
         routeContainmentStatus,
+        routeHasWorkingPolygon,
         selectedMissionAreas,
         initialize,
         destroy,

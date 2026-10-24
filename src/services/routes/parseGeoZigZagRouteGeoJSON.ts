@@ -4,6 +4,7 @@ export interface GeoZigZagRoute {
   coordinates: Wgs84Position[];
   waypoints: Wgs84Position[];
   containment?: RouteContainment;
+  workingPolygon?: Wgs84Position[];
 }
 
 export interface RouteContainment {
@@ -43,6 +44,23 @@ function parsePosition(value: unknown, context: string): Wgs84Position {
 
 function positionsMatch(first: Wgs84Position, second: Wgs84Position): boolean {
   return first[0] === second[0] && first[1] === second[1];
+}
+
+function parseWorkingPolygon(features: UnknownRecord[]): Wgs84Position[] | undefined {
+  const polygons = features.filter((feature) => isRecord(feature.geometry) && feature.geometry.type === 'Polygon');
+  if (polygons.length === 0) return undefined;
+  if (polygons.length !== 1 || !isRecord(polygons[0].properties) || polygons[0].properties.name !== 'working_polygon') {
+    throw new Error('El polígono interior de trabajo no es válido.');
+  }
+  const coordinates = (polygons[0].geometry as UnknownRecord).coordinates;
+  if (!Array.isArray(coordinates) || coordinates.length !== 1 || !Array.isArray(coordinates[0])) {
+    throw new Error('El polígono interior de trabajo debe tener un único anillo.');
+  }
+  const ring = coordinates[0].map((position, index) => parsePosition(position, `La posición ${index} del polígono interior`));
+  if (ring.length < 4 || !positionsMatch(ring[0], ring[ring.length - 1])) {
+    throw new Error('El polígono interior de trabajo debe estar cerrado.');
+  }
+  return ring;
 }
 
 function parseFeatureCollection(value: unknown): UnknownRecord[] {
@@ -129,8 +147,8 @@ export function parseGeoZigZagRouteGeoJSON(value: unknown): GeoZigZagRoute {
     throw new Error('La ruta debe contener exactamente un LineString.');
   }
 
-  if (features.some((feature) => !isRecord(feature.geometry) || !['LineString', 'Point'].includes(String(feature.geometry.type)))) {
-    throw new Error('La ruta solo puede contener una línea y sus waypoints Point.');
+  if (features.some((feature) => !isRecord(feature.geometry) || !['LineString', 'Point', 'Polygon'].includes(String(feature.geometry.type)))) {
+    throw new Error('La ruta solo puede contener una línea, sus waypoints Point y un polígono interior opcional.');
   }
 
   const lineFeature = lineFeatures[0];
@@ -195,8 +213,7 @@ export function parseGeoZigZagRouteGeoJSON(value: unknown): GeoZigZagRoute {
   }
 
   const containment = parseContainment(properties, coordinates.length - 1);
+  const workingPolygon = parseWorkingPolygon(features);
 
-  return containment
-    ? { coordinates, waypoints, containment }
-    : { coordinates, waypoints };
+  return { coordinates, waypoints, ...(containment ? { containment } : {}), ...(workingPolygon ? { workingPolygon } : {}) };
 }

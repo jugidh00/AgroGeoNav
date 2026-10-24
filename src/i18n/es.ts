@@ -18,7 +18,7 @@ export const es = {
     load: 'Cargar cobertura', loading: 'Cargando cobertura...', loaded: 'Cobertura cargada: {filename}',
     contained: 'Cobertura contenida en la parcela: {filename}',
     outside: 'Cobertura con tramos fuera de la parcela: {filename}',
-    path: 'Recorrido de cobertura', outsideSegment: 'Tramo fuera de la parcela', legend: 'Leyenda de cobertura',
+    path: 'Recorrido de cobertura', outsideSegment: 'Tramo fuera de la parcela', workingPolygon: 'Polígono interior de trabajo', legend: 'Leyenda de cobertura',
     invalidExtension: 'Selecciona un archivo con extensión .geojson o .json.', fileTooLarge: 'El archivo de cobertura supera el límite de 5 MiB.',
     invalidJson: 'El archivo no contiene JSON válido.', mapUnavailable: 'El mapa no está disponible para mostrar la cobertura.',
     loadFailed: 'No se ha podido cargar la cobertura.',

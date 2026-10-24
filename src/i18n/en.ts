@@ -17,7 +17,7 @@ export const en = {
   coverage: {
     load: 'Load coverage', loading: 'Loading coverage...', loaded: 'Coverage loaded: {filename}',
     contained: 'Coverage contained in the field: {filename}', outside: 'Coverage with segments outside the field: {filename}',
-    path: 'Coverage path', outsideSegment: 'Segment outside the field', legend: 'Coverage legend',
+    path: 'Coverage path', outsideSegment: 'Segment outside the field', workingPolygon: 'Inner working polygon', legend: 'Coverage legend',
     invalidExtension: 'Select a file with a .geojson or .json extension.', fileTooLarge: 'The coverage file exceeds the 5 MiB limit.',
     invalidJson: 'The file does not contain valid JSON.', mapUnavailable: 'The map is unavailable to display the coverage.',
     loadFailed: 'The coverage could not be loaded.',

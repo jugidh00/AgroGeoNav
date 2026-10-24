@@ -26,6 +26,7 @@ import { createAreaSelectionSketch } from './createAreaSelectionSketch';
 import { createBaseMap } from './createBaseMap';
 import {
     createRouteLayer,
+    createWorkingPolygonLayer,
     createOutsideRouteSegmentsLayer,
     createWaypointLayer,
     updateRouteGraphics,
@@ -68,6 +69,7 @@ export async function createMap(
     const areaSelectionLayer = createAreaSelectionLayer();
     const missionAreaLayer = createMissionAreaLayer();
     const routeLayer = createRouteLayer();
+    const workingPolygonLayer = createWorkingPolygonLayer();
     const outsideRouteSegmentsLayer = createOutsideRouteSegmentsLayer();
     const waypointLayer = createWaypointLayer();
     const ndviLayersByMissionAreaId = new globalThis.Map<string, NdviLayerEntry>();
@@ -80,7 +82,7 @@ export async function createMap(
     }
 
     function setRoute(route: GeoZigZagRoute | null) {
-        return updateRouteGraphics(routeLayer, outsideRouteSegmentsLayer, waypointLayer, route);
+        return updateRouteGraphics(routeLayer, workingPolygonLayer, outsideRouteSegmentsLayer, waypointLayer, route);
     }
 
     function removeNdviLayer(missionAreaId: string) {
@@ -278,7 +280,7 @@ export async function createMap(
     
     const map = new Map({
         basemap: basemapResult.basemap ?? undefined,
-        layers: [recintosLayer, missionAreaLayer, routeLayer, outsideRouteSegmentsLayer, waypointLayer, areaSelectionLayer],
+        layers: [recintosLayer, missionAreaLayer, workingPolygonLayer, routeLayer, outsideRouteSegmentsLayer, waypointLayer, areaSelectionLayer],
     });
 
     const view = new MapView({
@@ -331,7 +333,7 @@ export async function createMap(
     function dispose() {
         currentSigpacRequestController?.abort();
         currentSigpacRequestController = null;
-        updateRouteGraphics(routeLayer, outsideRouteSegmentsLayer, waypointLayer, null);
+        updateRouteGraphics(routeLayer, workingPolygonLayer, outsideRouteSegmentsLayer, waypointLayer, null);
         view.ui.remove(areaSelectionSketch);
 
         for (const { groupLayer } of ndviLayersByMissionAreaId.values()) {

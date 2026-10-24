@@ -56,7 +56,7 @@ describe('parseGeoZigZagRouteGeoJSON', () => {
 
   it('rechaza múltiples LineString', () => {
     const route = createCompatibleRoute();
-    route.features.push({
+    (route.features as Array<unknown>).push({
       type: 'Feature',
       properties: { name: 'route', waypoint_count: 2 },
       geometry: { type: 'LineString', coordinates: [[-6.2, 42.3], [-6.21, 42.31]] },
@@ -111,6 +111,30 @@ describe('parseGeoZigZagRouteGeoJSON', () => {
       toleranceM: 0.000001,
       outsideSegmentIndices: [0],
     });
+  });
+
+  it('acepta un polígono interior opcional sin romper la ruta', () => {
+    const route = createCompatibleRoute();
+    (route.features as Array<unknown>).push({
+      type: 'Feature',
+      properties: { name: 'working_polygon', inner_margin_m: 1 },
+      geometry: { type: 'Polygon', coordinates: [[[-6.2, 42.3], [-6.21, 42.3], [-6.21, 42.31], [-6.2, 42.3]]] },
+    });
+
+    expect(parseGeoZigZagRouteGeoJSON(route).workingPolygon).toEqual([
+      [-6.2, 42.3], [-6.21, 42.3], [-6.21, 42.31], [-6.2, 42.3],
+    ]);
+  });
+
+  it('rechaza un polígono interior sin cerrar', () => {
+    const route = createCompatibleRoute();
+    (route.features as Array<unknown>).push({
+      type: 'Feature',
+      properties: { name: 'working_polygon' },
+      geometry: { type: 'Polygon', coordinates: [[[-6.2, 42.3], [-6.21, 42.3], [-6.21, 42.31]]] },
+    });
+
+    expect(() => parseGeoZigZagRouteGeoJSON(route)).toThrow('debe estar cerrado');
   });
 
   it('rechaza metadatos de contención con índices fuera de rango', () => {

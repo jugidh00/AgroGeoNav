@@ -1,9 +1,11 @@
 import Graphic from '@arcgis/core/Graphic';
 import Point from '@arcgis/core/geometry/Point';
 import Polyline from '@arcgis/core/geometry/Polyline';
+import Polygon from '@arcgis/core/geometry/Polygon';
 import GraphicsLayer from '@arcgis/core/layers/GraphicsLayer';
 import SimpleLineSymbol from '@arcgis/core/symbols/SimpleLineSymbol';
 import SimpleMarkerSymbol from '@arcgis/core/symbols/SimpleMarkerSymbol';
+import SimpleFillSymbol from '@arcgis/core/symbols/SimpleFillSymbol';
 
 import type { GeoZigZagRoute } from '../routes/parseGeoZigZagRouteGeoJSON';
 
@@ -35,6 +37,10 @@ function createOutsideSegmentSymbol(): SimpleLineSymbol {
   });
 }
 
+function createWorkingPolygonSymbol(): SimpleFillSymbol {
+  return new SimpleFillSymbol({ color: [22, 163, 74, 0.08], outline: { color: '#16a34a', width: 1.5, style: 'dash' } });
+}
+
 export function createRouteLayer(): GraphicsLayer {
   return new GraphicsLayer({
     id: 'route-layer',
@@ -59,13 +65,19 @@ export function createOutsideRouteSegmentsLayer(): GraphicsLayer {
   });
 }
 
+export function createWorkingPolygonLayer(): GraphicsLayer {
+  return new GraphicsLayer({ id: 'working-polygon-layer', title: 'Polígono interior de trabajo', listMode: 'hide' });
+}
+
 export function updateRouteGraphics(
   routeLayer: GraphicsLayer,
+  workingPolygonLayer: GraphicsLayer,
   outsideRouteSegmentsLayer: GraphicsLayer,
   waypointLayer: GraphicsLayer,
   route: GeoZigZagRoute | null,
 ): Polyline | null {
   routeLayer.removeAll();
+  workingPolygonLayer.removeAll();
   outsideRouteSegmentsLayer.removeAll();
   waypointLayer.removeAll();
 
@@ -77,6 +89,10 @@ export function updateRouteGraphics(
     paths: [route.coordinates],
     spatialReference: WGS84_SPATIAL_REFERENCE,
   });
+
+  if (route.workingPolygon) {
+    workingPolygonLayer.add(new Graphic({ geometry: new Polygon({ rings: [route.workingPolygon], spatialReference: WGS84_SPATIAL_REFERENCE }), symbol: createWorkingPolygonSymbol(), popupTemplate: null }));
+  }
 
   routeLayer.add(new Graphic({
     geometry,
