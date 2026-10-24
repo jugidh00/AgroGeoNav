@@ -31,6 +31,10 @@ export function useArcgisMap() {
     const routeError = computed(() => routeErrorKey.value ? t(routeErrorKey.value) : null);
     const routeContainmentStatus = ref<'legacy' | 'contained' | 'outside'>('legacy');
     const routeHasWorkingPolygon = ref(false);
+    const routeVisible = ref(true);
+    const routeWaypointsVisible = ref(true);
+    const routeWorkingPolygonVisible = ref(true);
+    const loadedRoute = shallowRef<ReturnType<typeof parseGeoZigZagRouteGeoJSON> | null>(null);
     const {
         selectedMissionAreas,
         removeMissionArea,
@@ -43,6 +47,9 @@ export function useArcgisMap() {
     let setMissionAreasOnMap: ((missionAreas: MissionArea[]) => void) | null = null;
     let setNdviLayersVisibleOnMap: ((visible: boolean) => void) | null = null;
     let setRouteOnMap: ((route: ReturnType<typeof parseGeoZigZagRouteGeoJSON> | null) => Polyline | null) | null = null;
+    let setRouteVisibleOnMap: ((visible: boolean) => void) | null = null;
+    let setWaypointsVisibleOnMap: ((visible: boolean) => void) | null = null;
+    let setWorkingPolygonVisibleOnMap: ((visible: boolean) => void) | null = null;
     let disposeMap: (() => void) | null = null;
     let routeLoadRequestId = 0;
 
@@ -72,6 +79,9 @@ export function useArcgisMap() {
             setMissionAreasOnMap = result.setMissionAreas;
             setNdviLayersVisibleOnMap = result.setNdviLayersVisible;
             setRouteOnMap = result.setRoute;
+            setRouteVisibleOnMap = result.setRouteVisible;
+            setWaypointsVisibleOnMap = result.setWaypointsVisible;
+            setWorkingPolygonVisibleOnMap = result.setWorkingPolygonVisible;
             disposeMap = result.dispose;
             setMissionAreasOnMap(selectedMissionAreas.value);
             setNdviLayersVisibleOnMap(ndviVisible.value);
@@ -99,6 +109,9 @@ export function useArcgisMap() {
         disposeMap?.();
         setNdviLayersVisibleOnMap = null;
         setRouteOnMap = null;
+        setRouteVisibleOnMap = null;
+        setWaypointsVisibleOnMap = null;
+        setWorkingPolygonVisibleOnMap = null;
         disposeMap = null;
 
         if(view.value) {
@@ -139,15 +152,20 @@ export function useArcgisMap() {
                 throw new Error(t('coverage.fileTooLarge'));
             }
 
-            let value: unknown;
+            let source: string;
 
             try {
-                value = JSON.parse(await file.text()) as unknown;
+                source = await file.text();
             } catch {
                 throw new Error(t('coverage.invalidJson'));
             }
 
-            const route = parseGeoZigZagRouteGeoJSON(value);
+            let route: ReturnType<typeof parseGeoZigZagRouteGeoJSON>;
+            try {
+                route = parseGeoZigZagRouteGeoJSON(JSON.parse(source) as unknown);
+            } catch {
+                throw new Error(t('coverage.loadFailed'));
+            }
 
             if (requestId !== routeLoadRequestId) {
                 return;
@@ -160,8 +178,15 @@ export function useArcgisMap() {
             }
 
             routeFileName.value = file.name;
+            loadedRoute.value = route;
             routeContainmentStatus.value = route.containment?.status ?? 'legacy';
             routeHasWorkingPolygon.value = Boolean(route.workingPolygon);
+            routeVisible.value = true;
+            routeWaypointsVisible.value = true;
+            routeWorkingPolygonVisible.value = Boolean(route.workingPolygon);
+            setRouteVisibleOnMap?.(true);
+            setWaypointsVisibleOnMap?.(true);
+            setWorkingPolygonVisibleOnMap?.(Boolean(route.workingPolygon));
             await view.value.goTo(geometry, { duration: 500 }).catch(() => undefined);
         } catch (loadError) {
             if (requestId !== routeLoadRequestId) {
@@ -185,6 +210,35 @@ export function useArcgisMap() {
         }
     }
 
+    function setRouteVisible(visible: boolean) {
+        routeVisible.value = visible;
+        setRouteVisibleOnMap?.(visible);
+    }
+
+    function setRouteWaypointsVisible(visible: boolean) {
+        routeWaypointsVisible.value = visible;
+        setWaypointsVisibleOnMap?.(visible);
+    }
+
+    function setRouteWorkingPolygonVisible(visible: boolean) {
+        routeWorkingPolygonVisible.value = visible;
+        setWorkingPolygonVisibleOnMap?.(visible);
+    }
+
+    function removeRoute() {
+        routeLoadRequestId += 1;
+        setRouteOnMap?.(null);
+        loadedRoute.value = null;
+        routeFileName.value = null;
+        routeErrorKey.value = null;
+        routeLoading.value = false;
+        routeContainmentStatus.value = 'legacy';
+        routeHasWorkingPolygon.value = false;
+        routeVisible.value = true;
+        routeWaypointsVisible.value = true;
+        routeWorkingPolygonVisible.value = true;
+    }
+
     return {
         mapContainer,
         map,
@@ -198,6 +252,10 @@ export function useArcgisMap() {
         routeError,
         routeContainmentStatus,
         routeHasWorkingPolygon,
+        routeVisible,
+        routeWaypointsVisible,
+        routeWorkingPolygonVisible,
+        routeStatistics: computed(() => loadedRoute.value?.statistics ?? null),
         selectedMissionAreas,
         initialize,
         destroy,
@@ -207,5 +265,9 @@ export function useArcgisMap() {
         exportFieldGeoJSON,
         setNdviVisible,
         loadRoute,
+        setRouteVisible,
+        setRouteWaypointsVisible,
+        setRouteWorkingPolygonVisible,
+        removeRoute,
     };
 }

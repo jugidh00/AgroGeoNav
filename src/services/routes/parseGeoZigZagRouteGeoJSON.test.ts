@@ -41,10 +41,10 @@ describe('parseGeoZigZagRouteGeoJSON', () => {
     const line = route.features.shift();
     route.features.push(line!);
 
-    expect(parseGeoZigZagRouteGeoJSON(route)).toEqual({
-      coordinates: [[-6.2, 42.3], [-6.21, 42.31]],
-      waypoints: [[-6.2, 42.3], [-6.21, 42.31]],
-    });
+    const parsed = parseGeoZigZagRouteGeoJSON(route);
+    expect(parsed.coordinates).toEqual([[-6.2, 42.3], [-6.21, 42.31]]);
+    expect(parsed.waypoints).toEqual([[-6.2, 42.3], [-6.21, 42.31]]);
+    expect(parsed.statistics).toMatchObject({ waypointCount: 2, distanceApproximate: true });
   });
 
   it('rechaza coordenadas WGS84 inválidas', () => {
@@ -111,6 +111,34 @@ describe('parseGeoZigZagRouteGeoJSON', () => {
       toleranceM: 0.000001,
       outsideSegmentIndices: [0],
     });
+  });
+
+  it('acepta estadísticas opcionales y margen interior', () => {
+    const route = createCompatibleRoute();
+    setContainment(route, { status: 'contained', segment_tolerance_m: 0.000001, total_segments: 1, outside_segment_count: 0, outside_segment_indices: [], segment_index_description: 'Segment i joins waypoints i and i+1; indices are zero-based.', inner_margin_m: 1 });
+    (route.features[0].properties as Record<string, unknown>).coverage_statistics = { distance_m: 1200.5, coverage_rows: 4 };
+    expect(parseGeoZigZagRouteGeoJSON(route).statistics).toEqual({ waypointCount: 2, distanceM: 1200.5, distanceApproximate: false, coverageRows: 4, innerMarginM: 1 });
+  });
+
+  it('keeps legacy statistics approximate and unavailable rows', () => {
+    const statistics = parseGeoZigZagRouteGeoJSON(createCompatibleRoute()).statistics;
+    expect(statistics.distanceApproximate).toBe(true);
+    expect(statistics.coverageRows).toBeUndefined();
+    expect(statistics.innerMarginM).toBeUndefined();
+  });
+
+  it('keeps valid Point orientations ordered by index', () => {
+    const route = createCompatibleRoute();
+    Object.assign(route.features[1].properties, { yaw: 0, qx: 0, qy: 0, qz: 0, qw: 1 });
+    Object.assign(route.features[2].properties, { yaw: 0, qx: 0, qy: 0, qz: 0, qw: 1 });
+    route.features.reverse();
+    expect(parseGeoZigZagRouteGeoJSON(route).waypointOrientations?.map((waypoint) => waypoint.index)).toEqual([0, 1]);
+  });
+
+  it('allows visualization but disables YAML data for invalid orientations', () => {
+    const route = createCompatibleRoute();
+    Object.assign(route.features[1].properties, { yaw: 0, qx: 0, qy: 0, qz: 1, qw: 0 });
+    expect(parseGeoZigZagRouteGeoJSON(route).waypointOrientations).toBeUndefined();
   });
 
   it('acepta un polígono interior opcional sin romper la ruta', () => {

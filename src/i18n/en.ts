@@ -21,6 +21,8 @@ export const en = {
     invalidExtension: 'Select a file with a .geojson or .json extension.', fileTooLarge: 'The coverage file exceeds the 5 MiB limit.',
     invalidJson: 'The file does not contain valid JSON.', mapUnavailable: 'The map is unavailable to display the coverage.',
     loadFailed: 'The coverage could not be loaded.',
+    controls: 'Coverage controls', showPath: 'Show path', showWaypoints: 'Show waypoints', showWorkingPolygon: 'Show inner polygon',
+    remove: 'Remove coverage', statistics: 'Coverage statistics', waypointCount: 'Waypoints', distance: 'Total distance', approximate: 'approximate',
   },
   ndvi: {
     data: 'NDVI data', pending: 'NDVI pending', processing: 'Processing Sentinel-2', calculating: 'Calculating NDVI...',
@@ -37,7 +39,7 @@ export const en = {
     uses: { PS: 'Grassland', PR: 'Shrub pasture', MT: 'Scrubland', FO: 'Forest', TA: 'Arable land', AG: 'Watercourses and water surfaces', CA: 'Roads', ZU: 'Urban area', IM: 'Unproductive land' },
   },
   layers: {
-    selection: 'Selected area', mission: 'Mission area', coverage: 'Loaded coverage', waypoints: 'Coverage waypoints', outsideCoverage: 'Coverage segments outside the field',
+    selection: 'Selected area', mission: 'Mission area', coverage: 'Loaded coverage', waypoints: 'Coverage waypoints', outsideCoverage: 'Coverage segments outside the field', workingPolygon: 'Inner working polygon',
     ndvi: 'NDVI - Enclosure {reference}', ndviMask: 'NDVI mask - Enclosure {reference}',
   },
   units: { hectares: '{value} ha', slope: '{value} % slope', meters: '{value} m', percent: '{value}%', resolution: '{width} × {height} m' },

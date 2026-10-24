@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n';
 defineProps<{
   status: 'legacy' | 'contained' | 'outside';
   hasWorkingPolygon: boolean;
+  routeVisible: boolean;
+  workingPolygonVisible: boolean;
 }>();
 
 const { t } = useI18n();
@@ -11,9 +13,9 @@ const { t } = useI18n();
 
 <template>
   <section class="route-legend" :aria-label="t('coverage.legend')">
-    <p class="route-legend__item"><span class="route-legend__line route-legend__line--route"></span>{{ t('coverage.path') }}</p>
-    <p v-if="hasWorkingPolygon" class="route-legend__item"><span class="route-legend__area"></span>{{ t('coverage.workingPolygon') }}</p>
-    <p v-if="status === 'outside'" class="route-legend__item"><span class="route-legend__line route-legend__line--outside"></span>{{ t('coverage.outsideSegment') }}</p>
+    <p v-if="routeVisible" class="route-legend__item"><span class="route-legend__line route-legend__line--route"></span>{{ t('coverage.path') }}</p>
+    <p v-if="hasWorkingPolygon && workingPolygonVisible" class="route-legend__item"><span class="route-legend__area"></span>{{ t('coverage.workingPolygon') }}</p>
+    <p v-if="status === 'outside' && routeVisible" class="route-legend__item"><span class="route-legend__line route-legend__line--outside"></span>{{ t('coverage.outsideSegment') }}</p>
   </section>
 </template>
 

@@ -2,10 +2,11 @@
 import { computed, ref } from 'vue';
 
 import type { MissionArea } from '../../types/MissionArea';
+import type { RouteStatistics } from '../../services/routes/parseGeoZigZagRouteGeoJSON';
 import MissionAreaCard from './MissionAreaCard.vue';
 import { useI18n } from 'vue-i18n';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const props = defineProps<{
   missionAreas: MissionArea[];
@@ -14,6 +15,11 @@ const props = defineProps<{
   routeLoading: boolean;
   routeError: string | null;
   routeContainmentStatus: 'legacy' | 'contained' | 'outside';
+  routeHasWorkingPolygon: boolean;
+  routeVisible: boolean;
+  routeWaypointsVisible: boolean;
+  routeWorkingPolygonVisible: boolean;
+  routeStatistics: RouteStatistics | null;
 }>();
 
 const emit = defineEmits<{
@@ -22,6 +28,10 @@ const emit = defineEmits<{
   download: [];
   downloadGeometry: [];
   loadRoute: [file: File];
+  updateRouteVisible: [visible: boolean];
+  updateRouteWaypointsVisible: [visible: boolean];
+  updateRouteWorkingPolygonVisible: [visible: boolean];
+  removeRoute: [];
 }>();
 
 const isOpen = ref(false);
@@ -38,6 +48,14 @@ const downloadBlockedMessage = computed(() =>
 
 function openRoutePicker() {
   routeInput.value?.click();
+}
+
+function formatNumber(value: number, maximumFractionDigits = 0) {
+  return new Intl.NumberFormat(locale.value, { maximumFractionDigits }).format(value);
+}
+
+function eventChecked(event: Event): boolean {
+  return (event.target as HTMLInputElement).checked;
 }
 
 function handleRouteFileChange(event: Event) {
@@ -143,6 +161,20 @@ function handleRouteFileChange(event: Event) {
         >
           {{ t('coverage.load') }}
         </button>
+        <section v-if="routeFileName" class="mission-area-panel__coverage" :aria-label="t('coverage.controls')">
+          <h3>{{ t('coverage.controls') }}</h3>
+          <label><input type="checkbox" :checked="routeVisible" @change="emit('updateRouteVisible', eventChecked($event))"> {{ t('coverage.showPath') }}</label>
+          <label><input type="checkbox" :checked="routeWaypointsVisible" @change="emit('updateRouteWaypointsVisible', eventChecked($event))"> {{ t('coverage.showWaypoints') }}</label>
+          <label v-if="routeHasWorkingPolygon"><input type="checkbox" :checked="routeWorkingPolygonVisible" @change="emit('updateRouteWorkingPolygonVisible', eventChecked($event))"> {{ t('coverage.showWorkingPolygon') }}</label>
+          <div class="mission-area-panel__coverage-actions">
+            <button type="button" class="mission-area-panel__clear" @click="emit('removeRoute')">{{ t('coverage.remove') }}</button>
+          </div>
+          <h3>{{ t('coverage.statistics') }}</h3>
+          <dl v-if="routeStatistics" class="mission-area-panel__statistics">
+            <dt>{{ t('coverage.waypointCount') }}</dt><dd>{{ formatNumber(routeStatistics.waypointCount) }}</dd>
+            <dt>{{ t('coverage.distance') }}</dt><dd>{{ formatNumber(routeStatistics.distanceM, 2) }} m <span v-if="routeStatistics.distanceApproximate">({{ t('coverage.approximate') }})</span></dd>
+          </dl>
+        </section>
         <button
           class="mission-area-panel__download"
           type="button"
@@ -206,5 +238,14 @@ h2 { margin: 0; color: var(--app-text); font-size: .78rem; font-weight: 800; let
 .mission-area-panel__clear { color: #991b1b; background: var(--app-surface); border: 1px solid #fecaca; cursor: pointer; }
 .mission-area-panel__clear:hover { background: var(--app-danger-surface); border-color: #fca5a5; }
 .mission-area-panel__download:disabled, .mission-area-panel__download-geometry:disabled, .mission-area-panel__load-route:disabled, .mission-area-panel__clear:disabled { cursor: not-allowed; opacity: .55; }
+.mission-area-panel__coverage { display: grid; grid-column: 1 / -1; gap: .45rem; padding: .65rem; background: var(--app-surface-muted); border: 1px solid var(--app-border); border-radius: var(--app-radius-sm); font-size: .76rem; }
+.mission-area-panel__coverage h3 { margin: 0; font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; }
+.mission-area-panel__coverage label { display: flex; gap: .4rem; align-items: center; }
+.mission-area-panel__coverage-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.mission-area-panel__coverage-actions button { padding: .35rem .5rem; color: var(--app-text); background: var(--app-surface); border: 1px solid var(--app-border); border-radius: var(--app-radius-sm); font: inherit; cursor: pointer; }
+.mission-area-panel__coverage-actions button:disabled { cursor: not-allowed; opacity: .55; }
+.mission-area-panel__statistics { display: grid; grid-template-columns: 1fr auto; gap: .25rem .5rem; margin: 0; }
+.mission-area-panel__statistics dt, .mission-area-panel__statistics dd { margin: 0; }
+.mission-area-panel__statistics dd { text-align: right; }
 @media (prefers-reduced-motion: reduce) { .mission-area-panel__drawer { transition: none; } }
 </style>

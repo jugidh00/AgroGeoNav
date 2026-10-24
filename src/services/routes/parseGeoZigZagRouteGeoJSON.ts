@@ -3,8 +3,29 @@ export type Wgs84Position = [longitude: number, latitude: number];
 export interface GeoZigZagRoute {
   coordinates: Wgs84Position[];
   waypoints: Wgs84Position[];
+  waypointOrientations?: RouteWaypointOrientation[];
+  statistics: RouteStatistics;
   containment?: RouteContainment;
   workingPolygon?: Wgs84Position[];
+}
+
+export interface RouteWaypointOrientation {
+  index: number;
+  latitude: number;
+  longitude: number;
+  yaw: number;
+  qx: number;
+  qy: number;
+  qz: number;
+  qw: number;
+}
+
+export interface RouteStatistics {
+  waypointCount: number;
+  distanceM: number;
+  distanceApproximate: boolean;
+  coverageRows?: number;
+  innerMarginM?: number;
 }
 
 export interface RouteContainment {
@@ -44,6 +65,36 @@ function parsePosition(value: unknown, context: string): Wgs84Position {
 
 function positionsMatch(first: Wgs84Position, second: Wgs84Position): boolean {
   return first[0] === second[0] && first[1] === second[1];
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function haversineDistanceM(coordinates: Wgs84Position[]): number {
+  const radians = Math.PI / 180;
+  const earthRadiusM = 6_371_008.8;
+  return coordinates.slice(1).reduce((total, current, index) => {
+    const previous = coordinates[index];
+    const latitudeDelta = (current[1] - previous[1]) * radians;
+    const longitudeDelta = (current[0] - previous[0]) * radians;
+    const a = Math.sin(latitudeDelta / 2) ** 2
+      + Math.cos(previous[1] * radians) * Math.cos(current[1] * radians) * Math.sin(longitudeDelta / 2) ** 2;
+    return total + 2 * earthRadiusM * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }, 0);
+}
+
+function parseOptionalWaypointOrientation(properties: UnknownRecord, index: number, position: Wgs84Position): RouteWaypointOrientation | undefined {
+  const fields = ['yaw', 'qx', 'qy', 'qz', 'qw'] as const;
+  const present = fields.filter((field) => Object.prototype.hasOwnProperty.call(properties, field));
+  if (present.length === 0) return undefined;
+  if (present.length !== fields.length || !fields.every((field) => isFiniteNumber(properties[field]))) return undefined;
+  const [yaw, qx, qy, qz, qw] = fields.map((field) => properties[field] as number);
+  const norm = Math.hypot(qx, qy, qz, qw);
+  const expectedQz = Math.sin(yaw / 2);
+  const expectedQw = Math.cos(yaw / 2);
+  if (Math.abs(norm - 1) > 1e-9 || Math.abs(qx) > 1e-9 || Math.abs(qy) > 1e-9 || Math.abs(qz - expectedQz) > 1e-9 || Math.abs(qw - expectedQw) > 1e-9) return undefined;
+  return { index, latitude: position[1], longitude: position[0], yaw, qx, qy, qz, qw };
 }
 
 function parseWorkingPolygon(features: UnknownRecord[]): Wgs84Position[] | undefined {
@@ -137,6 +188,21 @@ function parseContainment(properties: UnknownRecord, totalSegments: number): Rou
   };
 }
 
+function parseStatistics(properties: UnknownRecord, coordinates: Wgs84Position[]): RouteStatistics {
+  const innerMargin = isRecord(properties.containment) ? properties.containment.inner_margin_m : undefined;
+  if (innerMargin !== undefined && (!isFiniteNumber(innerMargin) || innerMargin < 0)) {
+    throw new Error('El margen interior de la ruta no es válido.');
+  }
+  const metadata = properties.coverage_statistics;
+  if (metadata === undefined) {
+    return { waypointCount: coordinates.length, distanceM: haversineDistanceM(coordinates), distanceApproximate: true, ...(isFiniteNumber(innerMargin) ? { innerMarginM: innerMargin } : {}) };
+  }
+  if (!isRecord(metadata) || !isFiniteNumber(metadata.distance_m) || metadata.distance_m <= 0 || !Number.isInteger(metadata.coverage_rows) || (metadata.coverage_rows as number) < 0) {
+    throw new Error('Las estadísticas de cobertura no son válidas.');
+  }
+  return { waypointCount: coordinates.length, distanceM: metadata.distance_m, distanceApproximate: false, coverageRows: metadata.coverage_rows as number, ...(isFiniteNumber(innerMargin) ? { innerMarginM: innerMargin } : {}) };
+}
+
 export function parseGeoZigZagRouteGeoJSON(value: unknown): GeoZigZagRoute {
   const features = parseFeatureCollection(value);
   const lineFeatures = features.filter((feature) =>
@@ -184,6 +250,7 @@ export function parseGeoZigZagRouteGeoJSON(value: unknown): GeoZigZagRoute {
   }
 
   const waypoints = new Array<Wgs84Position>(coordinates.length);
+  const orientations = new Array<RouteWaypointOrientation | undefined>(coordinates.length);
   const seenIndices = new Set<number>();
 
   for (const pointFeature of pointFeatures) {
@@ -206,6 +273,7 @@ export function parseGeoZigZagRouteGeoJSON(value: unknown): GeoZigZagRoute {
 
     seenIndices.add(index);
     waypoints[index] = waypoint;
+    orientations[index] = parseOptionalWaypointOrientation(pointFeature.properties, index, waypoint);
   }
 
   if (seenIndices.size !== coordinates.length) {
@@ -214,6 +282,10 @@ export function parseGeoZigZagRouteGeoJSON(value: unknown): GeoZigZagRoute {
 
   const containment = parseContainment(properties, coordinates.length - 1);
   const workingPolygon = parseWorkingPolygon(features);
+  const statistics = parseStatistics(properties, coordinates);
+  const waypointOrientations = orientations.every((orientation) => orientation !== undefined)
+    ? orientations as RouteWaypointOrientation[]
+    : undefined;
 
-  return { coordinates, waypoints, ...(containment ? { containment } : {}), ...(workingPolygon ? { workingPolygon } : {}) };
+  return { coordinates, waypoints, statistics, ...(waypointOrientations ? { waypointOrientations } : {}), ...(containment ? { containment } : {}), ...(workingPolygon ? { workingPolygon } : {}) };
 }

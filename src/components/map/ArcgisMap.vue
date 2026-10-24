@@ -25,6 +25,10 @@ const {
   routeError,
   routeContainmentStatus,
   routeHasWorkingPolygon,
+  routeVisible,
+  routeWaypointsVisible,
+  routeWorkingPolygonVisible,
+  routeStatistics,
   initialize,
   destroy,
   removeMissionAreaFromMap,
@@ -33,6 +37,10 @@ const {
   exportFieldGeoJSON,
   setNdviVisible,
   loadRoute,
+  setRouteVisible,
+  setRouteWaypointsVisible,
+  setRouteWorkingPolygonVisible,
+  removeRoute,
 } = useArcgisMap();
 
 const ndviControlContainer = ref<HTMLDivElement | null>(null);
@@ -136,11 +144,20 @@ onBeforeUnmount(() => {
       :route-loading="routeLoading"
       :route-error="routeError"
       :route-containment-status="routeContainmentStatus"
+      :route-has-working-polygon="routeHasWorkingPolygon"
+      :route-visible="routeVisible"
+      :route-waypoints-visible="routeWaypointsVisible"
+      :route-working-polygon-visible="routeWorkingPolygonVisible"
+      :route-statistics="routeStatistics"
       @remove="removeMissionAreaFromMap"
       @clear="clearMissionSelection"
       @download="downloadMission"
       @download-geometry="downloadGeometry"
       @load-route="loadRoute"
+      @update-route-visible="setRouteVisible"
+      @update-route-waypoints-visible="setRouteWaypointsVisible"
+      @update-route-working-polygon-visible="setRouteWorkingPolygonVisible"
+      @remove-route="removeRoute"
     />
 
     <div
@@ -162,7 +179,7 @@ onBeforeUnmount(() => {
 
     <aside v-if="!error" class="arcgis-map__legend" :aria-label="t('map.legends')">
       <SigpacLegend />
-       <RouteLegend v-if="routeFileName" :status="routeContainmentStatus" :has-working-polygon="routeHasWorkingPolygon" />
+        <RouteLegend v-if="routeFileName" :status="routeContainmentStatus" :has-working-polygon="routeHasWorkingPolygon" :route-visible="routeVisible" :working-polygon-visible="routeWorkingPolygonVisible" />
       <NdviLegend v-if="ndviVisible && hasNdviResults" />
     </aside>
   </div>

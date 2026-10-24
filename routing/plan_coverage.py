@@ -201,12 +201,22 @@ def containment_metadata(validation: SegmentValidation, inner_margin_m: float = 
     return metadata
 
 
+def coverage_statistics_metadata(distance_m: float | None, coverage_rows: int | None) -> dict[str, Any] | None:
+    if distance_m is None or coverage_rows is None:
+        return None
+    if not math.isfinite(distance_m) or distance_m <= 0 or not isinstance(coverage_rows, int) or coverage_rows < 0:
+        raise CoverageValidationError("Coverage statistics are invalid.")
+    return {"distance_m": distance_m, "coverage_rows": coverage_rows}
+
+
 def add_containment_metadata(
     geojson_path: Path,
     validation: SegmentValidation,
     inner_margin_m: float = 0.0,
     segment_roles: Sequence[str] | None = None,
     working_vertices: Sequence[tuple[float, float]] | None = None,
+    distance_m: float | None = None,
+    coverage_rows: int | None = None,
 ) -> None:
     try:
         geojson = json.loads(geojson_path.read_text(encoding="utf-8"))
@@ -225,6 +235,9 @@ def add_containment_metadata(
     if not isinstance(properties, dict):
         raise CoverageValidationError("Generated route LineString has invalid properties.")
     properties["containment"] = containment_metadata(validation, inner_margin_m, segment_roles)
+    statistics = coverage_statistics_metadata(distance_m, coverage_rows)
+    if statistics is not None:
+        properties["coverage_statistics"] = statistics
     if working_vertices is not None:
         if len(working_vertices) < 3:
             raise CoverageValidationError("Working polygon requires at least three vertices.")
@@ -247,6 +260,8 @@ def verify_geojson_export(
     inner_margin_m: float = 0.0,
     segment_roles: Sequence[str] | None = None,
     expect_working_polygon: bool = False,
+    distance_m: float | None = None,
+    coverage_rows: int | None = None,
 ) -> None:
     try:
         geojson = json.loads(geojson_path.read_text(encoding="utf-8"))
@@ -273,6 +288,8 @@ def verify_geojson_export(
         raise CoverageValidationError("Exported GeoJSON route properties do not match the generated route.")
     if properties.get("containment") != containment_metadata(validation, inner_margin_m, segment_roles):
         raise CoverageValidationError("Exported GeoJSON containment metadata does not match segment validation.")
+    if properties.get("coverage_statistics") != coverage_statistics_metadata(distance_m, coverage_rows):
+        raise CoverageValidationError("Exported GeoJSON coverage statistics do not match the generated route.")
     point_features = [
         feature for feature in features
         if isinstance(feature, dict) and isinstance(feature.get("geometry"), dict) and feature["geometry"].get("type") == "Point"
@@ -313,8 +330,8 @@ def verify_geojson_export(
         raise CoverageValidationError("Exported GeoJSON unexpectedly contains a working polygon.")
 
 
-def verify_exports(geojson_path: Path, yaml_path: Path, waypoints: Sequence[dict[str, Any]], validation: SegmentValidation, inner_margin_m: float = 0.0, segment_roles: Sequence[str] | None = None, expect_working_polygon: bool = False) -> None:
-    verify_geojson_export(geojson_path, waypoints, validation, inner_margin_m, segment_roles, expect_working_polygon)
+def verify_exports(geojson_path: Path, yaml_path: Path, waypoints: Sequence[dict[str, Any]], validation: SegmentValidation, inner_margin_m: float = 0.0, segment_roles: Sequence[str] | None = None, expect_working_polygon: bool = False, distance_m: float | None = None, coverage_rows: int | None = None) -> None:
+    verify_geojson_export(geojson_path, waypoints, validation, inner_margin_m, segment_roles, expect_working_polygon, distance_m, coverage_rows)
     try:
         yaml_data = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as error:
@@ -357,6 +374,8 @@ def publish_validated_route(
     inner_margin_m: float = 0.0,
     segment_roles: Sequence[str] | None = None,
     working_vertices: Sequence[tuple[float, float]] | None = None,
+    distance_m: float | None = None,
+    coverage_rows: int | None = None,
 ) -> PublishedRoute:
     validation = validate_segments(vertices, waypoints, ll_to_xy)
     require_segment_containment(validation)
@@ -366,8 +385,8 @@ def publish_validated_route(
     try:
         geojson_path = export_geojson(waypoints, staging / "route.geojson")
         yaml_path = export_ros_yaml(waypoints, staging / "waypoints_wgs84.yaml")
-        add_containment_metadata(geojson_path, validation, inner_margin_m, segment_roles, working_vertices)
-        verify_exports(geojson_path, yaml_path, waypoints, validation, inner_margin_m, segment_roles, working_vertices is not None)
+        add_containment_metadata(geojson_path, validation, inner_margin_m, segment_roles, working_vertices, distance_m, coverage_rows)
+        verify_exports(geojson_path, yaml_path, waypoints, validation, inner_margin_m, segment_roles, working_vertices is not None, distance_m, coverage_rows)
         staging.rename(final_directory)
     except Exception:
         shutil.rmtree(staging, ignore_errors=True)
@@ -388,6 +407,8 @@ def publish_rejected_route(
     inner_margin_m: float = 0.0,
     segment_roles: Sequence[str] | None = None,
     working_vertices: Sequence[tuple[float, float]] | None = None,
+    distance_m: float | None = None,
+    coverage_rows: int | None = None,
 ) -> tuple[PublishedDiagnosticRoute, SegmentValidation]:
     validation = validate_segments(vertices, waypoints, ll_to_xy)
     if not validation.outside_indices:
@@ -397,8 +418,8 @@ def publish_rejected_route(
     final_directory = output_base / f"rejected-route-{uuid.uuid4().hex}"
     try:
         geojson_path = export_geojson(waypoints, staging / "rejected_route.geojson")
-        add_containment_metadata(geojson_path, validation, inner_margin_m, segment_roles, working_vertices)
-        verify_geojson_export(geojson_path, waypoints, validation, inner_margin_m, segment_roles, working_vertices is not None)
+        add_containment_metadata(geojson_path, validation, inner_margin_m, segment_roles, working_vertices, distance_m, coverage_rows)
+        verify_geojson_export(geojson_path, waypoints, validation, inner_margin_m, segment_roles, working_vertices is not None, distance_m, coverage_rows)
         staging.rename(final_directory)
     except Exception:
         shutil.rmtree(staging, ignore_errors=True)
@@ -461,6 +482,8 @@ def main() -> int:
                 args.inner_margin_m,
                 coverage_plan.segment_roles,
                 coverage_plan.working_vertices,
+                distance_m,
+                coverage_plan.coverage_rows,
             )
             raise ContainmentRejected(diagnostic_validation, published_diagnostic)
         published = publish_validated_route(
@@ -473,6 +496,8 @@ def main() -> int:
             args.inner_margin_m,
             coverage_plan.segment_roles,
             coverage_plan.working_vertices,
+            distance_m,
+            coverage_plan.coverage_rows,
         )
     except ContainmentRejected as error:
         indices = ", ".join(str(index) for index in error.validation.outside_indices)

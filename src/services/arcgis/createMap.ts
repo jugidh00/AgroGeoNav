@@ -85,6 +85,19 @@ export async function createMap(
         return updateRouteGraphics(routeLayer, workingPolygonLayer, outsideRouteSegmentsLayer, waypointLayer, route);
     }
 
+    function setRouteVisible(visible: boolean) {
+        routeLayer.visible = visible;
+        outsideRouteSegmentsLayer.visible = visible;
+    }
+
+    function setWaypointsVisible(visible: boolean) {
+        waypointLayer.visible = visible;
+    }
+
+    function setWorkingPolygonVisible(visible: boolean) {
+        workingPolygonLayer.visible = visible;
+    }
+
     function removeNdviLayer(missionAreaId: string) {
         const entry = ndviLayersByMissionAreaId.get(missionAreaId);
 
@@ -351,6 +364,9 @@ export async function createMap(
         setMissionAreas,
         setNdviLayersVisible,
         setRoute,
+        setRouteVisible,
+        setWaypointsVisible,
+        setWorkingPolygonVisible,
         dispose,
     };
 }

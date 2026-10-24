@@ -22,6 +22,8 @@ export const es = {
     invalidExtension: 'Selecciona un archivo con extensión .geojson o .json.', fileTooLarge: 'El archivo de cobertura supera el límite de 5 MiB.',
     invalidJson: 'El archivo no contiene JSON válido.', mapUnavailable: 'El mapa no está disponible para mostrar la cobertura.',
     loadFailed: 'No se ha podido cargar la cobertura.',
+    controls: 'Controles de cobertura', showPath: 'Mostrar recorrido', showWaypoints: 'Mostrar waypoints', showWorkingPolygon: 'Mostrar polígono interior',
+    remove: 'Quitar cobertura', statistics: 'Estadísticas de cobertura', waypointCount: 'Waypoints', distance: 'Distancia total', approximate: 'aproximada',
   },
   ndvi: {
     data: 'Datos NDVI', pending: 'NDVI pendiente', processing: 'Procesando Sentinel-2', calculating: 'Calculando NDVI...',
@@ -38,7 +40,7 @@ export const es = {
     uses: { PS: 'Pastizal', PR: 'Pasto arbustivo', MT: 'Matorral', FO: 'Forestal', TA: 'Tierras arables', AG: 'Corrientes y superficies de agua', CA: 'Viales', ZU: 'Zona urbana', IM: 'Improductivos' },
   },
   layers: {
-    selection: 'Zona seleccionada', mission: 'Zona de misión', coverage: 'Cobertura cargada', waypoints: 'Puntos de cobertura', outsideCoverage: 'Tramos de cobertura fuera de la parcela',
+    selection: 'Zona seleccionada', mission: 'Zona de misión', coverage: 'Cobertura cargada', waypoints: 'Puntos de cobertura', outsideCoverage: 'Tramos de cobertura fuera de la parcela', workingPolygon: 'Polígono interior de trabajo',
     ndvi: 'NDVI - Recinto {reference}', ndviMask: 'Máscara NDVI - Recinto {reference}',
   },
   units: { hectares: '{value} ha', slope: '{value} % pendiente', meters: '{value} m', percent: '{value} %', resolution: '{width} × {height} m' },

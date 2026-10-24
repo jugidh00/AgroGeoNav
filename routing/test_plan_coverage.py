@@ -62,6 +62,8 @@ class PlanCoverageTests(unittest.TestCase):
                 self.ll_to_xy,
                 self.export_geojson,
                 self.export_ros_yaml,
+                distance_m=42.5,
+                coverage_rows=4,
             )
             self.assertTrue(published.geojson_path.is_file())
             self.assertTrue(published.yaml_path.is_file())
@@ -69,6 +71,7 @@ class PlanCoverageTests(unittest.TestCase):
             containment = geojson["features"][0]["properties"]["containment"]
             self.assertEqual(containment["status"], "contained")
             self.assertEqual(containment["outside_segment_indices"], [])
+            self.assertEqual(geojson["features"][0]["properties"]["coverage_statistics"], {"distance_m": 42.5, "coverage_rows": 4})
 
     def test_concave_connector_with_interior_endpoints_publishes_only_diagnostic_geojson(self) -> None:
         vertices = self.polygon_from_xy([(0, 0), (10, 0), (10, 10), (6, 10), (6, 4), (4, 4), (4, 10), (0, 10)])

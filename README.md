@@ -1,5 +1,9 @@
 # ArcGIS Leon
 
+## Loaded coverage
+
+The map accepts one manually selected GeoZigZag route GeoJSON at a time. Its panel can toggle the route, waypoints and optional working polygon without regenerating map graphics, and remove it. Generated routes expose waypoint count and total distance. Older route files remain supported; their distance is displayed as an approximate WGS84 haversine calculation.
+
 Aplicacion cartografica desarrollada con Vue 3, TypeScript, Vite y ArcGIS Maps SDK for JavaScript.
 
 ## Funcionalidades actuales
