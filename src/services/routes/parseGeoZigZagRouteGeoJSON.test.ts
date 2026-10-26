@@ -113,6 +113,18 @@ describe('parseGeoZigZagRouteGeoJSON', () => {
     });
   });
 
+  it('keeps an outside diagnostic compatible without a working polygon', () => {
+    const route = createCompatibleRoute();
+    setContainment(route, {
+      status: 'outside', segment_tolerance_m: 0.000001, total_segments: 1,
+      outside_segment_count: 1, outside_segment_indices: [0],
+      segment_index_description: 'Segment i joins waypoints i and i+1; indices are zero-based.',
+    });
+    const parsed = parseGeoZigZagRouteGeoJSON(route);
+    expect(parsed.containment?.status).toBe('outside');
+    expect(parsed.workingPolygon).toBeUndefined();
+  });
+
   it('acepta estadísticas opcionales y margen interior', () => {
     const route = createCompatibleRoute();
     setContainment(route, { status: 'contained', segment_tolerance_m: 0.000001, total_segments: 1, outside_segment_count: 0, outside_segment_indices: [], segment_index_description: 'Segment i joins waypoints i and i+1; indices are zero-based.', inner_margin_m: 1 });

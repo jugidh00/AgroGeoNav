@@ -1,9 +1,5 @@
 # ArcGIS Leon
 
-## Loaded coverage
-
-The map accepts one manually selected GeoZigZag route GeoJSON at a time. Its panel can toggle the route, waypoints and optional working polygon without regenerating map graphics, and remove it. Generated routes expose waypoint count and total distance. Older route files remain supported; their distance is displayed as an approximate WGS84 haversine calculation.
-
 Aplicacion cartografica desarrollada con Vue 3, TypeScript, Vite y ArcGIS Maps SDK for JavaScript.
 
 ## Funcionalidades actuales
@@ -17,9 +13,24 @@ Aplicacion cartografica desarrollada con Vue 3, TypeScript, Vite y ArcGIS Maps S
 
 ## Routing GeoZigZag
 
-El flujo de terminal para validar `field.geojson`, generar cobertura y diagnosticar rechazos se documenta en [routing/README.md](routing/README.md). `npm run dev` no ejecuta estos comandos.
+El flujo completo es:
 
-En el panel «Misión», pulsa «Cargar cobertura» y selecciona el `route.geojson`, `rejected_route.geojson` o `.json` exportado por GeoZigZag; el archivo se lee solo en el navegador y debe pesar como máximo 5 MiB. Las coberturas con metadatos de diagnóstico muestran los tramos fuera de la parcela en rojo, mientras que los archivos antiguos sin metadatos siguen cargándose sin afirmar contención; el indicador no certifica viabilidad de un robot y los controles para ocultar, centrar o retirar la cobertura se añadirán en una fase posterior.
+1. Selecciona un recinto SIGPAC y usa «Descargar geometría» para obtener `field.geojson`.
+2. Desde la raíz del repositorio, genera la cobertura:
+
+```powershell
+.\routing\.venv\Scripts\python.exe .\routing\plan_coverage.py --field "RUTA_A_FIELD.GEOJSON" --row-spacing-m 4 --point-spacing-m 2
+```
+
+El margen interior predeterminado es 1 m; puede modificarse con `--inner-margin-m`. Una ejecución correcta crea `routing/outputs/coverage/run-<uuid>/route.geojson` y `waypoints_wgs84.yaml`. Si falla la contención, crea solo `routing/outputs/diagnostics/rejected-route-<uuid>/rejected_route.geojson`.
+
+3. En el panel «Misión», pulsa «Cargar cobertura» y selecciona el `route.geojson` o el `rejected_route.geojson` generado. El archivo se lee solo en el navegador y debe pesar como máximo 5 MiB.
+
+Solo se conserva una cobertura cargada. Los controles permiten mostrar u ocultar el recorrido, los waypoints y, si existe, el `working_polygon`; «Quitar cobertura» limpia exclusivamente la cobertura y conserva los recintos y las capas NDVI. La leyenda refleja las capas visibles. Las estadísticas muestran el número de waypoints y la distancia total, incluidos conectores. En archivos antiguos sin estadísticas, la distancia se estima mediante haversine y se marca como aproximada.
+
+Una cobertura `contained` declara que sus segmentos fueron validados dentro del recinto original. Un diagnóstico `outside` resalta en rojo los segmentos exteriores. Un archivo antiguo sin `containment` se muestra como legado y no se presenta como validado. `working_polygon` es opcional, por lo que los archivos anteriores siguen siendo compatibles.
+
+GeoJSON y YAML se generan desde Python; el visor no ofrece descargas. `npm run dev` inicia solo el frontend y no ejecuta el planificador. La contención es geométrica: no comprueba obstáculos, ancho del vehículo, radio de giro, terreno ni la capacidad física de un robot para seguir la ruta. Consulta [routing/README.md](routing/README.md) para el contrato y diagnóstico detallados.
 
 ## Idioma
 
