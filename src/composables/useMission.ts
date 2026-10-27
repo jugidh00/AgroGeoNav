@@ -15,6 +15,7 @@ import {
 } from '../services/missions/missionStorage';
 import { calculateNdvi, validateMissionArea } from '../services/ndvi/ndviApi';
 import type { MissionArea } from '../types/MissionArea';
+import { t } from '../i18n';
 
 export function useMission() {
   const selectedMissionAreas = shallowRef<MissionArea[]>(loadStoredMissionAreas());
@@ -105,10 +106,7 @@ export function useMission() {
             .catch((error: unknown) => {
               const updatedMissionArea = updateMissionAreaNdvi(missionArea.id, {
                 status: 'error',
-                error:
-                  error instanceof Error
-                    ? error.message
-                    : 'No se ha podido calcular el NDVI.',
+                error: t('ndvi.calculationFailed'),
               });
 
               if (updatedMissionArea) {
@@ -119,10 +117,7 @@ export function useMission() {
         .catch((error: unknown) => {
           const updatedMissionArea = updateMissionAreaNdvi(missionArea.id, {
             status: 'error',
-            error:
-              error instanceof Error
-                ? error.message
-                : 'No se ha podido generar el GeoJSON de MissionArea.',
+                error: t('ndvi.geojsonFailed'),
           });
 
           if (updatedMissionArea) {

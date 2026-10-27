@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+
 defineProps<{
   modelValue: boolean;
 }>();
@@ -6,6 +8,7 @@ defineProps<{
 const emit = defineEmits<{
   'update:modelValue': [visible: boolean];
 }>();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -13,6 +16,7 @@ const emit = defineEmits<{
     <input
       type="checkbox"
       :checked="modelValue"
+      :aria-label="t('ndvi.visibility')"
       @change="emit('update:modelValue', ($event.target as HTMLInputElement).checked)"
     />
     <span class="ndvi-visibility-control__label">NDVI</span>

@@ -1,0 +1,47 @@
+export const es = {
+  language: { label: 'Idioma', spanish: 'Español', english: 'English' },
+  map: {
+    loading: 'Cargando visor GIS', legends: 'Leyendas del mapa',
+    basemapUnavailable: 'No se pudo cargar el mapa base de ArcGIS. El visor seguirá disponible.',
+    unavailable: 'No se pudo inicializar el mapa.', containerUnavailable: 'No existe el contenedor del mapa.',
+  },
+  mission: {
+    title: 'Misión', expand: 'Desplegar misión', collapse: 'Plegar misión',
+    selectedCount: '{count} recintos seleccionados',
+    empty: 'Todavía no hay zonas seleccionadas. Dibuja una zona en el mapa, consulta SIGPAC y añade un recinto a la misión.',
+    waitForNdvi: 'Espera a que finalice el procesamiento NDVI', download: 'Descargar misión',
+    downloadGeometry: 'Descargar geometría', clear: 'Limpiar misión', exportFailed: 'No se ha podido exportar la misión.',
+    geometryExportFailed: 'No se ha podido exportar la geometría.', removeArea: 'Quitar recinto',
+    area: 'Recinto {reference}', unavailableUse: 'Uso no disponible',
+  },
+  coverage: {
+    load: 'Cargar cobertura', loading: 'Cargando cobertura...', loaded: 'Cobertura cargada: {filename}',
+    contained: 'Cobertura contenida en la parcela: {filename}',
+    outside: 'Cobertura con tramos fuera de la parcela: {filename}',
+    path: 'Recorrido de cobertura', outsideSegment: 'Tramo fuera de la parcela', workingPolygon: 'Polígono interior de trabajo', legend: 'Leyenda de cobertura',
+    invalidExtension: 'Selecciona un archivo con extensión .geojson o .json.', fileTooLarge: 'El archivo de cobertura supera el límite de 5 MiB.',
+    invalidJson: 'El archivo no contiene JSON válido.', mapUnavailable: 'El mapa no está disponible para mostrar la cobertura.',
+    loadFailed: 'No se ha podido cargar la cobertura.',
+    controls: 'Controles de cobertura', showPath: 'Mostrar recorrido', showWaypoints: 'Mostrar waypoints', showWorkingPolygon: 'Mostrar polígono interior',
+    remove: 'Quitar cobertura', statistics: 'Estadísticas de cobertura', waypointCount: 'Waypoints', distance: 'Distancia total', approximate: 'aproximada',
+  },
+  ndvi: {
+    data: 'Datos NDVI', pending: 'NDVI pendiente', processing: 'Procesando Sentinel-2', calculating: 'Calculando NDVI...',
+    failed: 'No se pudo calcular el NDVI', unavailable: 'Información NDVI no disponible', mean: 'NDVI medio',
+    minimum: 'Mínimo', maximum: 'Máximo', resolution: 'Resolución', acquisition: 'Adquisición', cloudCover: 'Nubosidad',
+    lower: 'Menor NDVI', higher: 'Mayor NDVI', scale: 'Escala NDVI de menos uno a uno',
+    sentinelResolution: 'Resolución Sentinel-2: {resolution} m', visibility: 'Mostrar NDVI',
+    calculationFailed: 'No se ha podido calcular el NDVI.', geojsonFailed: 'No se ha podido generar el GeoJSON de la zona de misión.',
+  },
+  sigpac: {
+    legend: 'Leyenda SIGPAC', layer: 'Recintos SIGPAC', otherUses: 'Otros usos',
+    addToMission: 'Añadir a misión', removeFromMission: 'Quitar de misión', popupTitle: 'Recinto SIGPAC {polygon}/{parcel}/{enclosure}',
+    fields: { objectId: 'ID de objeto', featureId: 'ID de entidad', dnPk: 'DN PK', province: 'Provincia', municipality: 'Municipio', aggregation: 'Agregado', zone: 'Zona', polygon: 'Polígono', parcel: 'Parcela', enclosure: 'Recinto', averageSlope: 'Pendiente media', altitude: 'Altitud', useCode: 'Código de uso SIGPAC', use: 'Uso', surface: 'Superficie (ha)', irrigationCoefficient: 'Coeficiente de regadío', admissibility: 'Admisibilidad', incidents: 'Incidencias', region: 'Región', reference: 'Referencia SIGPAC' },
+    uses: { PS: 'Pastizal', PR: 'Pasto arbustivo', MT: 'Matorral', FO: 'Forestal', TA: 'Tierras arables', AG: 'Corrientes y superficies de agua', CA: 'Viales', ZU: 'Zona urbana', IM: 'Improductivos' },
+  },
+  layers: {
+    selection: 'Zona seleccionada', mission: 'Zona de misión', coverage: 'Cobertura cargada', waypoints: 'Puntos de cobertura', outsideCoverage: 'Tramos de cobertura fuera de la parcela', workingPolygon: 'Polígono interior de trabajo',
+    ndvi: 'NDVI - Recinto {reference}', ndviMask: 'Máscara NDVI - Recinto {reference}',
+  },
+  units: { hectares: '{value} ha', slope: '{value} % pendiente', meters: '{value} m', percent: '{value} %', resolution: '{width} × {height} m' },
+} as const;

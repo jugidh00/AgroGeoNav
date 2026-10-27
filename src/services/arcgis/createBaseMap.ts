@@ -2,6 +2,7 @@ import Basemap from '@arcgis/core/Basemap';
 import BasemapStyle from '@arcgis/core/support/BasemapStyle';
 
 import { initialBasemapStyleConfig } from '../../config/mapBasemap';
+import { locale, t } from '../../i18n';
 
 interface CreateBaseMapResult {
   basemap: Basemap | null;
@@ -14,7 +15,7 @@ export async function createBaseMap(): Promise<CreateBaseMapResult> {
     const basemap = new Basemap({
       style: new BasemapStyle({
         id: initialBasemapStyleConfig.id,
-        language: initialBasemapStyleConfig.language,
+        language: locale.value,
       }),
     });
 
@@ -30,7 +31,7 @@ export async function createBaseMap(): Promise<CreateBaseMapResult> {
 
     return {
       basemap: null,
-      warning: 'No se pudo cargar el mapa base de ArcGIS. El visor seguirá disponible.',
+      warning: t('map.basemapUnavailable'),
       loaded: false,
     };
   }

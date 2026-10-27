@@ -24,9 +24,17 @@ import {
 } from './createMissionAreaLayer';
 import { createAreaSelectionSketch } from './createAreaSelectionSketch';
 import { createBaseMap } from './createBaseMap';
+import {
+    createRouteLayer,
+    createWorkingPolygonLayer,
+    createOutsideRouteSegmentsLayer,
+    createWaypointLayer,
+    updateRouteGraphics,
+} from './createRouteLayers';
 import { filterSigpacFeaturesBySelection } from './filterSigpacFeaturesBySelection';
 import { projectSelectionGeometry } from './projectSelectionGeometry';
 import type { MissionArea } from '../../types/MissionArea';
+import type { GeoZigZagRoute } from '../routes/parseGeoZigZagRouteGeoJSON';
 
 interface CreateMapOptions {
     onMissionAreaToggled?: (feature: Graphic) => MissionArea[];
@@ -34,8 +42,8 @@ interface CreateMapOptions {
 }
 
 interface NdviLayerEntry {
-    groupLayer: GroupLayer;
-    rasterUrl: string;
+  groupLayer: GroupLayer;
+  rasterUrl: string;
 }
 
 async function clearFeatureLayer(layer: FeatureLayer) {
@@ -60,6 +68,10 @@ export async function createMap(
     const recintosLayer = createDynamicSigpacRecintosLayer();
     const areaSelectionLayer = createAreaSelectionLayer();
     const missionAreaLayer = createMissionAreaLayer();
+    const routeLayer = createRouteLayer();
+    const workingPolygonLayer = createWorkingPolygonLayer();
+    const outsideRouteSegmentsLayer = createOutsideRouteSegmentsLayer();
+    const waypointLayer = createWaypointLayer();
     const ndviLayersByMissionAreaId = new globalThis.Map<string, NdviLayerEntry>();
     let currentSigpacRequestController: AbortController | null = null;
     let ndviLayersVisible = true;
@@ -67,6 +79,23 @@ export async function createMap(
     function setMissionAreas(missionAreas: MissionArea[]) {
         updateMissionAreaGraphics(missionAreaLayer, missionAreas);
         syncNdviLayers(missionAreas);
+    }
+
+    function setRoute(route: GeoZigZagRoute | null) {
+        return updateRouteGraphics(routeLayer, workingPolygonLayer, outsideRouteSegmentsLayer, waypointLayer, route);
+    }
+
+    function setRouteVisible(visible: boolean) {
+        routeLayer.visible = visible;
+        outsideRouteSegmentsLayer.visible = visible;
+    }
+
+    function setWaypointsVisible(visible: boolean) {
+        waypointLayer.visible = visible;
+    }
+
+    function setWorkingPolygonVisible(visible: boolean) {
+        workingPolygonLayer.visible = visible;
     }
 
     function removeNdviLayer(missionAreaId: string) {
@@ -122,8 +151,8 @@ export async function createMap(
                 groupLayer.visible = ndviLayersVisible;
 
                 ndviLayersByMissionAreaId.set(missionArea.id, {
-                    groupLayer,
-                    rasterUrl: getNdviRasterUrl(filename),
+                  groupLayer,
+                  rasterUrl: getNdviRasterUrl(filename),
                 });
                 map.add(groupLayer, map.layers.indexOf(missionAreaLayer));
                 console.log('Grupo NDVI recortado añadido:', groupLayer);
@@ -264,7 +293,7 @@ export async function createMap(
     
     const map = new Map({
         basemap: basemapResult.basemap ?? undefined,
-        layers: [recintosLayer, missionAreaLayer, areaSelectionLayer],
+        layers: [recintosLayer, missionAreaLayer, workingPolygonLayer, routeLayer, outsideRouteSegmentsLayer, waypointLayer, areaSelectionLayer],
     });
 
     const view = new MapView({
@@ -314,6 +343,19 @@ export async function createMap(
     });
     view.ui.add(areaSelectionSketch, 'top-right');
 
+    function dispose() {
+        currentSigpacRequestController?.abort();
+        currentSigpacRequestController = null;
+        updateRouteGraphics(routeLayer, workingPolygonLayer, outsideRouteSegmentsLayer, waypointLayer, null);
+        view.ui.remove(areaSelectionSketch);
+
+        for (const { groupLayer } of ndviLayersByMissionAreaId.values()) {
+            map.remove(groupLayer);
+        }
+
+        ndviLayersByMissionAreaId.clear();
+    }
+
     return { 
         map, 
         view,
@@ -321,5 +363,10 @@ export async function createMap(
         basemapLoaded: basemapResult.loaded,
         setMissionAreas,
         setNdviLayersVisible,
+        setRoute,
+        setRouteVisible,
+        setWaypointsVisible,
+        setWorkingPolygonVisible,
+        dispose,
     };
 }

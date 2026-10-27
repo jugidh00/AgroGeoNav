@@ -6,20 +6,22 @@ import {
   sigpacOutlineStyle,
   sigpacUseStyles,
 } from '../../config/sigpacUseStyles';
+import { useI18n } from 'vue-i18n';
 
 const isOpen = ref(false);
+const { t } = useI18n();
 
 </script>
 
 <template>
-  <section class="sigpac-legend" aria-label="Leyenda SIGPAC">
+  <section class="sigpac-legend" :aria-label="t('sigpac.legend')">
     <button
       class="sigpac-legend__toggle"
       type="button"
       :aria-expanded="isOpen"
       @click="isOpen = !isOpen"
     >
-      <span>SIGPAC</span>
+        <span>SIGPAC</span>
       <span aria-hidden="true">{{ isOpen ? '▴' : '▾' }}</span>
     </button>
     <ul v-if="isOpen" class="sigpac-legend__list">
