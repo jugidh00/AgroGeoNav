@@ -20,6 +20,9 @@ const props = defineProps<{
   routeWaypointsVisible: boolean;
   routeWorkingPolygonVisible: boolean;
   routeStatistics: RouteStatistics | null;
+  accessStartSet: boolean;
+  accessDestination: MissionArea | null;
+  accessStartPlacementEnabled: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -32,6 +35,9 @@ const emit = defineEmits<{
   updateRouteWaypointsVisible: [visible: boolean];
   updateRouteWorkingPolygonVisible: [visible: boolean];
   removeRoute: [];
+  updateAccessStartPlacementEnabled: [enabled: boolean];
+  clearAccessStart: [];
+  clearAccessDestination: [];
 }>();
 
 const isOpen = ref(false);
@@ -67,6 +73,10 @@ function handleRouteFileChange(event: Event) {
   }
 
   input.value = '';
+}
+
+function toggleAccessStartPlacement() {
+  emit('updateAccessStartPlacementEnabled', !props.accessStartPlacementEnabled);
 }
 </script>
 
@@ -175,6 +185,18 @@ function handleRouteFileChange(event: Event) {
             <dt>{{ t('coverage.distance') }}</dt><dd>{{ formatNumber(routeStatistics.distanceM, 2) }} m <span v-if="routeStatistics.distanceApproximate">({{ t('coverage.approximate') }})</span></dd>
           </dl>
         </section>
+        <section class="mission-area-panel__access" :aria-label="t('access.controls')">
+          <h3>{{ t('access.controls') }}</h3>
+          <p>{{ accessStartSet ? t('access.startSet') : t('access.startMissing') }}</p>
+          <p v-if="accessDestination">{{ t('access.destinationSet', { reference: accessDestination.recinto ?? accessDestination.sigpacReference }) }}</p>
+          <p v-else>{{ t('access.destinationMissing') }}</p>
+          <p class="mission-area-panel__access-help">{{ t('access.destinationHelp') }}</p>
+          <div class="mission-area-panel__coverage-actions">
+            <button type="button" @click="toggleAccessStartPlacement">{{ accessStartPlacementEnabled ? t('access.cancelStart') : t('access.placeStart') }}</button>
+            <button v-if="accessStartSet" type="button" class="mission-area-panel__clear" @click="emit('clearAccessStart')">{{ t('access.clearStart') }}</button>
+            <button v-if="accessDestination" type="button" class="mission-area-panel__clear" @click="emit('clearAccessDestination')">{{ t('access.clearDestination') }}</button>
+          </div>
+        </section>
         <button
           class="mission-area-panel__download"
           type="button"
@@ -238,8 +260,10 @@ h2 { margin: 0; color: var(--app-text); font-size: .78rem; font-weight: 800; let
 .mission-area-panel__clear { color: #991b1b; background: var(--app-surface); border: 1px solid #fecaca; cursor: pointer; }
 .mission-area-panel__clear:hover { background: var(--app-danger-surface); border-color: #fca5a5; }
 .mission-area-panel__download:disabled, .mission-area-panel__download-geometry:disabled, .mission-area-panel__load-route:disabled, .mission-area-panel__clear:disabled { cursor: not-allowed; opacity: .55; }
-.mission-area-panel__coverage { display: grid; grid-column: 1 / -1; gap: .45rem; padding: .65rem; background: var(--app-surface-muted); border: 1px solid var(--app-border); border-radius: var(--app-radius-sm); font-size: .76rem; }
-.mission-area-panel__coverage h3 { margin: 0; font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; }
+.mission-area-panel__coverage, .mission-area-panel__access { display: grid; grid-column: 1 / -1; gap: .45rem; padding: .65rem; background: var(--app-surface-muted); border: 1px solid var(--app-border); border-radius: var(--app-radius-sm); font-size: .76rem; }
+.mission-area-panel__coverage h3, .mission-area-panel__access h3 { margin: 0; font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; }
+.mission-area-panel__access p { margin: 0; color: var(--app-text-muted); line-height: 1.35; }
+.mission-area-panel__access-help { font-size: .72rem; }
 .mission-area-panel__coverage label { display: flex; gap: .4rem; align-items: center; }
 .mission-area-panel__coverage-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
 .mission-area-panel__coverage-actions button { padding: .35rem .5rem; color: var(--app-text); background: var(--app-surface); border: 1px solid var(--app-border); border-radius: var(--app-radius-sm); font: inherit; cursor: pointer; }

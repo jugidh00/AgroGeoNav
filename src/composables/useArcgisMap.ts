@@ -1,6 +1,7 @@
 import { computed, shallowRef, ref, watch } from 'vue';
 import type Map from '@arcgis/core/Map';
 import type Polyline from '@arcgis/core/geometry/Polyline';
+import type Point from '@arcgis/core/geometry/Point';
 import type MapView from '@arcgis/core/views/MapView';
 
 import { createMap } from '../services/arcgis/createMap';
@@ -8,6 +9,7 @@ import { useMission } from './useMission';
 import type { MissionArea } from '../types/MissionArea';
 import { parseGeoZigZagRouteGeoJSON } from '../services/routes/parseGeoZigZagRouteGeoJSON';
 import { t } from '../i18n';
+import { createMissionAreaFromSigpacFeature } from '../services/arcgis/createMissionAreaFromSigpacFeature';
 
 const MAX_ROUTE_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -34,6 +36,9 @@ export function useArcgisMap() {
     const routeVisible = ref(true);
     const routeWaypointsVisible = ref(true);
     const routeWorkingPolygonVisible = ref(true);
+    const accessStart = shallowRef<Point | null>(null);
+    const accessDestination = shallowRef<MissionArea | null>(null);
+    const accessStartPlacementEnabled = ref(false);
     const loadedRoute = shallowRef<ReturnType<typeof parseGeoZigZagRouteGeoJSON> | null>(null);
     const {
         selectedMissionAreas,
@@ -50,6 +55,9 @@ export function useArcgisMap() {
     let setRouteVisibleOnMap: ((visible: boolean) => void) | null = null;
     let setWaypointsVisibleOnMap: ((visible: boolean) => void) | null = null;
     let setWorkingPolygonVisibleOnMap: ((visible: boolean) => void) | null = null;
+    let setAccessStartOnMap: ((start: Point | null) => void) | null = null;
+    let setAccessDestinationOnMap: ((destination: MissionArea | null) => void) | null = null;
+    let setAccessStartPlacementEnabledOnMap: ((enabled: boolean) => void) | null = null;
     let disposeMap: (() => void) | null = null;
     let routeLoadRequestId = 0;
 
@@ -71,6 +79,21 @@ export function useArcgisMap() {
             const result = await createMap(mapContainer.value, {
                 onMissionAreaToggled: toggleMissionArea,
                 isMissionAreaSelected: isSigpacFeatureSelected,
+                onAccessDestinationSelected: (feature) => {
+                    const destination = createMissionAreaFromSigpacFeature(feature);
+                    accessDestination.value = destination;
+                    return destination;
+                },
+                onAccessStartSelected: (start) => {
+                    accessStart.value = start;
+                    accessStartPlacementEnabled.value = false;
+                },
+                onSelectionDrawingChanged: (active) => {
+                    if (active) {
+                        accessStartPlacementEnabled.value = false;
+                        setAccessStartPlacementEnabledOnMap?.(false);
+                    }
+                },
             });
 
             map.value = result.map;
@@ -82,6 +105,9 @@ export function useArcgisMap() {
             setRouteVisibleOnMap = result.setRouteVisible;
             setWaypointsVisibleOnMap = result.setWaypointsVisible;
             setWorkingPolygonVisibleOnMap = result.setWorkingPolygonVisible;
+            setAccessStartOnMap = result.setAccessStart;
+            setAccessDestinationOnMap = result.setAccessDestination;
+            setAccessStartPlacementEnabledOnMap = result.setAccessStartPlacementEnabled;
             disposeMap = result.dispose;
             setMissionAreasOnMap(selectedMissionAreas.value);
             setNdviLayersVisibleOnMap(ndviVisible.value);
@@ -112,6 +138,9 @@ export function useArcgisMap() {
         setRouteVisibleOnMap = null;
         setWaypointsVisibleOnMap = null;
         setWorkingPolygonVisibleOnMap = null;
+        setAccessStartOnMap = null;
+        setAccessDestinationOnMap = null;
+        setAccessStartPlacementEnabledOnMap = null;
         disposeMap = null;
 
         if(view.value) {
@@ -239,6 +268,22 @@ export function useArcgisMap() {
         routeWorkingPolygonVisible.value = true;
     }
 
+    function setAccessStartPlacementEnabled(enabled: boolean) {
+        accessStartPlacementEnabled.value = enabled;
+        setAccessStartPlacementEnabledOnMap?.(enabled);
+    }
+
+    function clearAccessStart() {
+        accessStart.value = null;
+        setAccessStartPlacementEnabled(false);
+        setAccessStartOnMap?.(null);
+    }
+
+    function clearAccessDestination() {
+        accessDestination.value = null;
+        setAccessDestinationOnMap?.(null);
+    }
+
     return {
         mapContainer,
         map,
@@ -255,6 +300,9 @@ export function useArcgisMap() {
         routeVisible,
         routeWaypointsVisible,
         routeWorkingPolygonVisible,
+        accessStart,
+        accessDestination,
+        accessStartPlacementEnabled,
         routeStatistics: computed(() => loadedRoute.value?.statistics ?? null),
         selectedMissionAreas,
         initialize,
@@ -269,5 +317,8 @@ export function useArcgisMap() {
         setRouteWaypointsVisible,
         setRouteWorkingPolygonVisible,
         removeRoute,
+        setAccessStartPlacementEnabled,
+        clearAccessStart,
+        clearAccessDestination,
     };
 }

@@ -29,6 +29,9 @@ const {
   routeWaypointsVisible,
   routeWorkingPolygonVisible,
   routeStatistics,
+  accessStart,
+  accessDestination,
+  accessStartPlacementEnabled,
   initialize,
   destroy,
   removeMissionAreaFromMap,
@@ -41,6 +44,9 @@ const {
   setRouteWaypointsVisible,
   setRouteWorkingPolygonVisible,
   removeRoute,
+  setAccessStartPlacementEnabled,
+  clearAccessStart,
+  clearAccessDestination,
 } = useArcgisMap();
 
 const ndviControlContainer = ref<HTMLDivElement | null>(null);
@@ -149,6 +155,9 @@ onBeforeUnmount(() => {
       :route-waypoints-visible="routeWaypointsVisible"
       :route-working-polygon-visible="routeWorkingPolygonVisible"
       :route-statistics="routeStatistics"
+      :access-start-set="Boolean(accessStart)"
+      :access-destination="accessDestination"
+      :access-start-placement-enabled="accessStartPlacementEnabled"
       @remove="removeMissionAreaFromMap"
       @clear="clearMissionSelection"
       @download="downloadMission"
@@ -158,6 +167,9 @@ onBeforeUnmount(() => {
       @update-route-waypoints-visible="setRouteWaypointsVisible"
       @update-route-working-polygon-visible="setRouteWorkingPolygonVisible"
       @remove-route="removeRoute"
+      @update-access-start-placement-enabled="setAccessStartPlacementEnabled"
+      @clear-access-start="clearAccessStart"
+      @clear-access-destination="clearAccessDestination"
     />
 
     <div

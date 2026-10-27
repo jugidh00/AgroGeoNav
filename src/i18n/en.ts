@@ -24,6 +24,12 @@ export const en = {
     controls: 'Coverage controls', showPath: 'Show path', showWaypoints: 'Show waypoints', showWorkingPolygon: 'Show inner polygon',
     remove: 'Remove coverage', statistics: 'Coverage statistics', waypointCount: 'Waypoints', distance: 'Total distance', approximate: 'approximate',
   },
+  access: {
+    controls: 'Field access', placeStart: 'Place start on map', cancelStart: 'Cancel placement', clearStart: 'Clear start',
+    clearDestination: 'Clear destination', startSet: 'Start point set.', startMissing: 'Place a start point on the map.',
+    destinationSet: 'Destination: enclosure {reference}.', destinationMissing: 'Choose a destination enclosure.',
+    destinationHelp: 'Open a SIGPAC enclosure popup and choose “Select as access destination”.', chooseDestination: 'Select as access destination',
+  },
   ndvi: {
     data: 'NDVI data', pending: 'NDVI pending', processing: 'Processing Sentinel-2', calculating: 'Calculating NDVI...',
     failed: 'NDVI could not be calculated', unavailable: 'NDVI information unavailable', mean: 'Mean NDVI',

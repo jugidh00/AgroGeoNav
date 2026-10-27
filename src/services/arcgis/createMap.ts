@@ -4,7 +4,9 @@ import * as reactiveUtils from '@arcgis/core/core/reactiveUtils';
 import FeatureLayer from '@arcgis/core/layers/FeatureLayer';
 import GroupLayer from '@arcgis/core/layers/GroupLayer';
 import MapView from '@arcgis/core/views/MapView';
+import Point from '@arcgis/core/geometry/Point';
 import type { ActionEvent } from '@arcgis/core/widgets/Popup/types';
+import type { ClickEvent } from '@arcgis/core/views/input/types';
 
 import {
     SIGPAC_MAX_BBOX_HEIGHT_DEGREES,
@@ -31,14 +33,24 @@ import {
     createWaypointLayer,
     updateRouteGraphics,
 } from './createRouteLayers';
+import {
+    createAccessDestinationLayer,
+    createAccessStartLayer,
+    updateAccessDestinationGraphic,
+    updateAccessStartGraphic,
+} from './createAccessLayers';
 import { filterSigpacFeaturesBySelection } from './filterSigpacFeaturesBySelection';
 import { projectSelectionGeometry } from './projectSelectionGeometry';
 import type { MissionArea } from '../../types/MissionArea';
 import type { GeoZigZagRoute } from '../routes/parseGeoZigZagRouteGeoJSON';
+import { t } from '../../i18n';
 
 interface CreateMapOptions {
     onMissionAreaToggled?: (feature: Graphic) => MissionArea[];
     isMissionAreaSelected?: (feature: Graphic) => boolean;
+    onAccessDestinationSelected?: (feature: Graphic) => MissionArea | null;
+    onAccessStartSelected?: (point: Point) => void;
+    onSelectionDrawingChanged?: (active: boolean) => void;
 }
 
 interface NdviLayerEntry {
@@ -72,9 +84,13 @@ export async function createMap(
     const workingPolygonLayer = createWorkingPolygonLayer();
     const outsideRouteSegmentsLayer = createOutsideRouteSegmentsLayer();
     const waypointLayer = createWaypointLayer();
+    const accessStartLayer = createAccessStartLayer();
+    const accessDestinationLayer = createAccessDestinationLayer();
     const ndviLayersByMissionAreaId = new globalThis.Map<string, NdviLayerEntry>();
     let currentSigpacRequestController: AbortController | null = null;
     let ndviLayersVisible = true;
+    let accessStartPlacementEnabled = false;
+    let selectionDrawingActive = false;
 
     function setMissionAreas(missionAreas: MissionArea[]) {
         updateMissionAreaGraphics(missionAreaLayer, missionAreas);
@@ -83,6 +99,18 @@ export async function createMap(
 
     function setRoute(route: GeoZigZagRoute | null) {
         return updateRouteGraphics(routeLayer, workingPolygonLayer, outsideRouteSegmentsLayer, waypointLayer, route);
+    }
+
+    function setAccessStart(start: Point | null) {
+        updateAccessStartGraphic(accessStartLayer, start);
+    }
+
+    function setAccessDestination(destination: MissionArea | null) {
+        updateAccessDestinationGraphic(accessDestinationLayer, destination);
+    }
+
+    function setAccessStartPlacementEnabled(enabled: boolean) {
+        accessStartPlacementEnabled = enabled;
     }
 
     function setRouteVisible(visible: boolean) {
@@ -182,6 +210,19 @@ export async function createMap(
         const isSelected = options.isMissionAreaSelected?.(feature) ?? false;
         action.title = isSelected ? 'Quitar de misión' : 'Añadir a misión';
         action.icon = isSelected ? 'minus' : 'plus';
+    }
+
+    function updateAccessDestinationPopupAction(feature: Graphic | null | undefined) {
+        const action = view.popup?.actions.find(
+            (popupAction) => popupAction.id === 'select-access-destination',
+        );
+
+        if (!action || !feature) {
+            return;
+        }
+
+        action.title = t('access.chooseDestination');
+        action.icon = 'flag';
     }
 
     async function handleSelectionComplete({
@@ -293,7 +334,7 @@ export async function createMap(
     
     const map = new Map({
         basemap: basemapResult.basemap ?? undefined,
-        layers: [recintosLayer, missionAreaLayer, workingPolygonLayer, routeLayer, outsideRouteSegmentsLayer, waypointLayer, areaSelectionLayer],
+        layers: [recintosLayer, missionAreaLayer, accessDestinationLayer, workingPolygonLayer, routeLayer, outsideRouteSegmentsLayer, waypointLayer, accessStartLayer, areaSelectionLayer],
     });
 
     const view = new MapView({
@@ -312,13 +353,22 @@ export async function createMap(
         () => view.popup?.viewModel,
         'trigger-action',
         (event: ActionEvent) => {
-            if (event.action.id !== 'select-mission-area') {
-                return;
-            }
-
             const feature = view.popup?.selectedFeature;
 
             if (!feature) {
+                return;
+            }
+
+            if (event.action.id === 'select-access-destination') {
+                const destination = options.onAccessDestinationSelected?.(feature);
+
+                if (destination) {
+                    setAccessDestination(destination);
+                }
+                return;
+            }
+
+            if (event.action.id !== 'select-mission-area') {
                 return;
             }
 
@@ -332,13 +382,34 @@ export async function createMap(
     );
     const popupFeatureHandle = reactiveUtils.watch(
         () => view.popup?.selectedFeature,
-        updateMissionPopupAction,
+        (feature) => {
+            updateMissionPopupAction(feature);
+            updateAccessDestinationPopupAction(feature);
+        },
     );
     view.addHandles([popupActionHandle, popupFeatureHandle]);
+
+    const accessStartHandle = view.on('click', (event: ClickEvent) => {
+        if (!accessStartPlacementEnabled || selectionDrawingActive || !event.mapPoint) {
+            return;
+        }
+
+        const start = event.mapPoint.clone();
+        setAccessStart(start);
+        options.onAccessStartSelected?.(start);
+        accessStartPlacementEnabled = false;
+    });
 
     const areaSelectionSketch = createAreaSelectionSketch({
         view,
         layer: areaSelectionLayer,
+        onDrawingStateChange: (active) => {
+            selectionDrawingActive = active;
+            if (active) {
+                accessStartPlacementEnabled = false;
+            }
+            options.onSelectionDrawingChanged?.(active);
+        },
         onSelectionComplete: handleSelectionComplete,
     });
     view.ui.add(areaSelectionSketch, 'top-right');
@@ -348,6 +419,7 @@ export async function createMap(
         currentSigpacRequestController = null;
         updateRouteGraphics(routeLayer, workingPolygonLayer, outsideRouteSegmentsLayer, waypointLayer, null);
         view.ui.remove(areaSelectionSketch);
+        accessStartHandle.remove();
 
         for (const { groupLayer } of ndviLayersByMissionAreaId.values()) {
             map.remove(groupLayer);
@@ -367,6 +439,9 @@ export async function createMap(
         setRouteVisible,
         setWaypointsVisible,
         setWorkingPolygonVisible,
+        setAccessStart,
+        setAccessDestination,
+        setAccessStartPlacementEnabled,
         dispose,
     };
 }

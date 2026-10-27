@@ -25,6 +25,12 @@ export const es = {
     controls: 'Controles de cobertura', showPath: 'Mostrar recorrido', showWaypoints: 'Mostrar waypoints', showWorkingPolygon: 'Mostrar polígono interior',
     remove: 'Quitar cobertura', statistics: 'Estadísticas de cobertura', waypointCount: 'Waypoints', distance: 'Distancia total', approximate: 'aproximada',
   },
+  access: {
+    controls: 'Acceso a recinto', placeStart: 'Marcar inicio en el mapa', cancelStart: 'Cancelar marcado', clearStart: 'Quitar inicio',
+    clearDestination: 'Quitar destino', startSet: 'Punto de inicio marcado.', startMissing: 'Marca un punto de inicio en el mapa.',
+    destinationSet: 'Destino: recinto {reference}.', destinationMissing: 'Elige un recinto de destino.',
+    destinationHelp: 'Abre el popup de un recinto SIGPAC y usa «Elegir como destino de acceso».', chooseDestination: 'Elegir como destino de acceso',
+  },
   ndvi: {
     data: 'Datos NDVI', pending: 'NDVI pendiente', processing: 'Procesando Sentinel-2', calculating: 'Calculando NDVI...',
     failed: 'No se pudo calcular el NDVI', unavailable: 'Información NDVI no disponible', mean: 'NDVI medio',

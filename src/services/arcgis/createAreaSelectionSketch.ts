@@ -10,6 +10,7 @@ import '@arcgis/map-components/components/arcgis-sketch';
 interface CreateAreaSelectionSketchOptions {
   view: MapView;
   layer: GraphicsLayer;
+  onDrawingStateChange?: (active: boolean) => void;
   onSelectionComplete?: (selection: {
     graphic: Graphic;
     tool: CreateEvent['tool'];
@@ -44,6 +45,7 @@ function keepOnlyActiveSelection(layer: GraphicsLayer, activeGraphic: Graphic) {
 export function createAreaSelectionSketch({
   view,
   layer,
+  onDrawingStateChange,
   onSelectionComplete,
 }: CreateAreaSelectionSketchOptions): HTMLArcgisSketchElement {
   const sketch = document.createElement('arcgis-sketch') as HTMLArcgisSketchElement;
@@ -70,9 +72,21 @@ export function createAreaSelectionSketch({
   });
 
   sketch.addEventListener('arcgisCreate', (event: CustomEvent<CreateEvent>) => {
+    if (event.detail.state === 'start' || event.detail.state === 'active') {
+      onDrawingStateChange?.(true);
+      return;
+    }
+
+    if (event.detail.state === 'cancel') {
+      onDrawingStateChange?.(false);
+      return;
+    }
+
     if (event.detail.state !== 'complete') {
       return;
     }
+
+    onDrawingStateChange?.(false);
 
     const graphic = event.detail.graphic;
 
