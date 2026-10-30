@@ -32,6 +32,28 @@ Una cobertura `contained` declara que sus segmentos fueron validados dentro del 
 
 GeoJSON y YAML se generan desde Python; el visor no ofrece descargas. `npm run dev` inicia solo el frontend y no ejecuta el planificador. La contención es geométrica: no comprueba obstáculos, ancho del vehículo, radio de giro, terreno ni la capacidad física de un robot para seguir la ruta. Consulta [routing/README.md](routing/README.md) para el contrato y diagnóstico detallados.
 
+## Acceso por red
+
+Con un inicio y un recinto destino, el panel puede solicitar una aproximación a
+la red OSRM al servicio independiente de `routing/`. Inícialo antes de usarlo
+desde la raíz de `arcgis-leon`:
+
+```powershell
+.\routing\.venv\Scripts\python.exe -m pip install -r .\routing\requirements.txt
+.\routing\.venv\Scripts\python.exe -m routing.run_access_api
+```
+
+La ruta continua corresponde solo a la red devuelta por OSRM. Si su extremo no
+coincide con el borde del recinto, el visor muestra la separación restante con
+línea discontinua; no afirma que exista un paso físico ni que el recorrido sea
+válido para maquinaria agrícola. La documentación de límites, selección de
+candidatos y variables configurables está en [routing/README.md](routing/README.md).
+
+El servicio usa el almacén de certificados nativo del sistema para sus
+peticiones HTTPS. Esto mantiene la validación TLS cuando el equipo tiene una
+CA corporativa o de antivirus instalada; no desactives la verificación TLS ni
+cambies el proveedor a HTTP como alternativa.
+
 ## Idioma
 
 Usa el selector `ES` / `EN` situado debajo de las herramientas de selección, en la esquina superior derecha del visor, para cambiar los textos de la interfaz entre español e inglés. La elección se guarda localmente y se aplica sin reiniciar el mapa ni eliminar la selección, las capas NDVI o la cobertura cargada. Las traducciones del frontend están en `src/i18n/es.ts` y `src/i18n/en.ts`; al añadir un texto, incorpora la misma clave agrupada por funcionalidad en ambos archivos.

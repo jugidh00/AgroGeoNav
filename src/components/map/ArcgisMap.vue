@@ -32,6 +32,11 @@ const {
   accessStart,
   accessDestination,
   accessStartPlacementEnabled,
+  accessRequestedEntry,
+  accessEntryPlacementEnabled,
+  accessRoute,
+  accessRouteLoading,
+  accessRouteError,
   initialize,
   destroy,
   removeMissionAreaFromMap,
@@ -47,6 +52,10 @@ const {
   setAccessStartPlacementEnabled,
   clearAccessStart,
   clearAccessDestination,
+  setAccessEntryPlacementEnabled,
+  clearAccessRequestedEntry,
+  calculateAccess,
+  removeAccessRoute,
 } = useArcgisMap();
 
 const ndviControlContainer = ref<HTMLDivElement | null>(null);
@@ -158,6 +167,11 @@ onBeforeUnmount(() => {
       :access-start-set="Boolean(accessStart)"
       :access-destination="accessDestination"
       :access-start-placement-enabled="accessStartPlacementEnabled"
+      :access-requested-entry-set="Boolean(accessRequestedEntry)"
+      :access-entry-placement-enabled="accessEntryPlacementEnabled"
+      :access-route="accessRoute"
+      :access-route-loading="accessRouteLoading"
+      :access-route-error="accessRouteError"
       @remove="removeMissionAreaFromMap"
       @clear="clearMissionSelection"
       @download="downloadMission"
@@ -170,6 +184,10 @@ onBeforeUnmount(() => {
       @update-access-start-placement-enabled="setAccessStartPlacementEnabled"
       @clear-access-start="clearAccessStart"
       @clear-access-destination="clearAccessDestination"
+      @update-access-entry-placement-enabled="setAccessEntryPlacementEnabled"
+      @clear-access-requested-entry="clearAccessRequestedEntry"
+      @calculate-access="calculateAccess"
+      @remove-access-route="removeAccessRoute"
     />
 
     <div

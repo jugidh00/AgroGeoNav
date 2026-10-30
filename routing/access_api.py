@@ -1,0 +1,107 @@
+"""FastAPI service for OSRM-based SIGPAC access proposals."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+from .access_config import AccessConfig, load_access_config
+from .access_planner import AccessPlanningError, AccessProviderError, plan_access
+from .geozigzag_loader import DEFAULT_GEOZIGZAG_PATH, import_geozigzag
+
+
+class Position(BaseModel):
+    longitude: float = Field(ge=-180, le=180)
+    latitude: float = Field(ge=-90, le=90)
+
+
+class AccessRequest(BaseModel):
+    start: Position
+    destination: dict[str, Any]
+    requestedEntry: Position | None = None
+
+
+def _point(point: tuple[float, float]) -> dict[str, Any]:
+    latitude, longitude = point
+    return {"type": "Feature", "properties": {}, "geometry": {"type": "Point", "coordinates": [longitude, latitude]}}
+
+
+def create_app(config: AccessConfig | None = None, provider: Any | None = None) -> FastAPI:
+    settings = config or load_access_config()
+    if provider is None:
+        import_geozigzag(DEFAULT_GEOZIGZAG_PATH)
+        from geozigzag.routing import OSRMClient  # noqa: PLC0415
+
+        provider = OSRMClient(base_url=settings.osrm_base_url, timeout_s=settings.request_timeout_s)
+
+    app = FastAPI(title="SIGPAC access routing API")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(settings.cors_origins),
+        allow_credentials=True,
+        allow_methods=["POST"],
+        allow_headers=["*"],
+    )
+
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.post("/access-route")
+    def access_route(request: AccessRequest) -> dict[str, Any]:
+        start = (request.start.latitude, request.start.longitude)
+        requested = None if request.requestedEntry is None else (
+            request.requestedEntry.latitude,
+            request.requestedEntry.longitude,
+        )
+        try:
+            plan = plan_access(start, request.destination, provider, settings, requested)
+        except AccessProviderError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
+        except AccessPlanningError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        except Exception as error:
+            raise HTTPException(status_code=503, detail=f"OSRM provider failed: {error}") from error
+
+        route_coordinates = [[longitude, latitude] for latitude, longitude in plan.route_points]
+        features = [
+            {
+                "type": "Feature",
+                "properties": {
+                    "kind": "network-route",
+                    "distance_m": plan.route_distance_m,
+                    "remaining_separation_m": plan.remaining_separation_m,
+                },
+                "geometry": {"type": "LineString", "coordinates": route_coordinates},
+            },
+        ]
+        for kind, point in (
+            ("interior-reference", plan.interior_reference),
+            ("proposed-entry", plan.entry),
+            ("network-endpoint", plan.network_endpoint),
+        ):
+            feature = _point(point)
+            feature["properties"] = {"kind": kind}
+            features.append(feature)
+        return {
+            "type": "FeatureCollection",
+            "features": features,
+            "routeDistanceM": plan.route_distance_m,
+            "remainingSeparationM": plan.remaining_separation_m,
+            "requestedStart": _point(start)["geometry"],
+            "requestedEntry": None if plan.requested_entry is None else _point(plan.requested_entry)["geometry"],
+            "startSnapM": plan.start_snap_m,
+            "endpointSnapM": plan.endpoint_snap_m,
+            "candidatesConsidered": plan.candidates_considered,
+            "candidatesAccepted": plan.candidates_accepted,
+            "profile": settings.osrm_profile,
+            "source": "osrm-live",
+        }
+
+    return app
+
+
+app = create_app()

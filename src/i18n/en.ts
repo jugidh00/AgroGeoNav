@@ -29,6 +29,10 @@ export const en = {
     clearDestination: 'Clear destination', startSet: 'Start point set.', startMissing: 'Place a start point on the map.',
     destinationSet: 'Destination: enclosure {reference}.', destinationMissing: 'Choose a destination enclosure.',
     destinationHelp: 'Open a SIGPAC enclosure popup and choose “Select as access destination”.', chooseDestination: 'Select as access destination',
+    calculate: 'Calculate access', calculating: 'Calculating access...', correctEntry: 'Correct approach', cancelEntry: 'Cancel correction', clearCorrection: 'Clear correction', removeRoute: 'Remove access route',
+    routeDistance: 'Network distance: {distance} m.', remainingSeparation: 'Remaining separation to field: {distance} m.',
+    physicalCheck: 'The network snap does not confirm a physical crossing or validate the route for agricultural machinery.',
+    noApproach: 'No acceptable network approach to the field was found.', providerUnavailable: 'The routing provider is unavailable.', calculationFailed: 'The access route could not be calculated.',
   },
   ndvi: {
     data: 'NDVI data', pending: 'NDVI pending', processing: 'Processing Sentinel-2', calculating: 'Calculating NDVI...',

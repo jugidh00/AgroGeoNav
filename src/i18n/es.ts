@@ -30,6 +30,10 @@ export const es = {
     clearDestination: 'Quitar destino', startSet: 'Punto de inicio marcado.', startMissing: 'Marca un punto de inicio en el mapa.',
     destinationSet: 'Destino: recinto {reference}.', destinationMissing: 'Elige un recinto de destino.',
     destinationHelp: 'Abre el popup de un recinto SIGPAC y usa «Elegir como destino de acceso».', chooseDestination: 'Elegir como destino de acceso',
+    calculate: 'Calcular acceso', calculating: 'Calculando acceso...', correctEntry: 'Corregir aproximación', cancelEntry: 'Cancelar corrección', clearCorrection: 'Quitar corrección', removeRoute: 'Quitar ruta de acceso',
+    routeDistance: 'Distancia por red: {distance} m.', remainingSeparation: 'Separación pendiente hasta el recinto: {distance} m.',
+    physicalCheck: 'El ajuste a la red no confirma un paso físico ni valida la ruta para maquinaria.',
+    noApproach: 'No se ha encontrado una aproximación de red aceptable al recinto.', providerUnavailable: 'El proveedor de rutas no está disponible.', calculationFailed: 'No se ha podido calcular el acceso.',
   },
   ndvi: {
     data: 'Datos NDVI', pending: 'NDVI pendiente', processing: 'Procesando Sentinel-2', calculating: 'Calculando NDVI...',

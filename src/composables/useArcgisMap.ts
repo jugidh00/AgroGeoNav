@@ -10,6 +10,14 @@ import type { MissionArea } from '../types/MissionArea';
 import { parseGeoZigZagRouteGeoJSON } from '../services/routes/parseGeoZigZagRouteGeoJSON';
 import { t } from '../i18n';
 import { createMissionAreaFromSigpacFeature } from '../services/arcgis/createMissionAreaFromSigpacFeature';
+import { missionAreaToGeoJSON } from '../services/arcgis/missionAreaToGeoJSON';
+import {
+    AccessRouteApiError,
+    calculateAccessRoute,
+    pointToAccessPosition,
+    type AccessRoute,
+} from '../services/routes/accessRouteApi';
+import { createAccessRequestGate } from '../services/routes/accessRequestGate';
 
 const MAX_ROUTE_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -39,6 +47,12 @@ export function useArcgisMap() {
     const accessStart = shallowRef<Point | null>(null);
     const accessDestination = shallowRef<MissionArea | null>(null);
     const accessStartPlacementEnabled = ref(false);
+    const accessRequestedEntry = shallowRef<Point | null>(null);
+    const accessEntryPlacementEnabled = ref(false);
+    const accessRoute = shallowRef<AccessRoute | null>(null);
+    const accessRouteLoading = ref(false);
+    const accessRouteErrorKey = ref<string | null>(null);
+    const accessRouteError = computed(() => accessRouteErrorKey.value ? t(accessRouteErrorKey.value) : null);
     const loadedRoute = shallowRef<ReturnType<typeof parseGeoZigZagRouteGeoJSON> | null>(null);
     const {
         selectedMissionAreas,
@@ -58,8 +72,12 @@ export function useArcgisMap() {
     let setAccessStartOnMap: ((start: Point | null) => void) | null = null;
     let setAccessDestinationOnMap: ((destination: MissionArea | null) => void) | null = null;
     let setAccessStartPlacementEnabledOnMap: ((enabled: boolean) => void) | null = null;
+    let setAccessRequestedEntryOnMap: ((entry: Point | null) => void) | null = null;
+    let setAccessEntryPlacementEnabledOnMap: ((enabled: boolean) => void) | null = null;
+    let setAccessRouteOnMap: ((route: AccessRoute | null) => void) | null = null;
     let disposeMap: (() => void) | null = null;
     let routeLoadRequestId = 0;
+    const accessRequestGate = createAccessRequestGate();
 
     watch(selectedMissionAreas, (missionAreas) => {
         setMissionAreasOnMap?.(missionAreas);
@@ -82,11 +100,18 @@ export function useArcgisMap() {
                 onAccessDestinationSelected: (feature) => {
                     const destination = createMissionAreaFromSigpacFeature(feature);
                     accessDestination.value = destination;
+                    invalidateAccessRoute(true);
                     return destination;
                 },
                 onAccessStartSelected: (start) => {
                     accessStart.value = start;
                     accessStartPlacementEnabled.value = false;
+                    invalidateAccessRoute(true);
+                },
+                onAccessRequestedEntrySelected: (entry) => {
+                    accessRequestedEntry.value = entry;
+                    accessEntryPlacementEnabled.value = false;
+                    invalidateAccessRoute(false);
                 },
                 onSelectionDrawingChanged: (active) => {
                     if (active) {
@@ -108,9 +133,16 @@ export function useArcgisMap() {
             setAccessStartOnMap = result.setAccessStart;
             setAccessDestinationOnMap = result.setAccessDestination;
             setAccessStartPlacementEnabledOnMap = result.setAccessStartPlacementEnabled;
+            setAccessRequestedEntryOnMap = result.setAccessRequestedEntry;
+            setAccessEntryPlacementEnabledOnMap = result.setAccessEntryPlacementEnabled;
+            setAccessRouteOnMap = result.setAccessRoute;
             disposeMap = result.dispose;
             setMissionAreasOnMap(selectedMissionAreas.value);
             setNdviLayersVisibleOnMap(ndviVisible.value);
+            setAccessStartOnMap(accessStart.value);
+            setAccessDestinationOnMap(accessDestination.value);
+            setAccessRequestedEntryOnMap(accessRequestedEntry.value);
+            setAccessRouteOnMap(accessRoute.value);
 
             await view.value.when();
 
@@ -130,6 +162,7 @@ export function useArcgisMap() {
 
     function destroy() {
         routeLoadRequestId += 1;
+        invalidateAccessRoute(false);
         setMissionAreasOnMap?.([]);
         setRouteOnMap?.(null);
         disposeMap?.();
@@ -141,6 +174,9 @@ export function useArcgisMap() {
         setAccessStartOnMap = null;
         setAccessDestinationOnMap = null;
         setAccessStartPlacementEnabledOnMap = null;
+        setAccessRequestedEntryOnMap = null;
+        setAccessEntryPlacementEnabledOnMap = null;
+        setAccessRouteOnMap = null;
         disposeMap = null;
 
         if(view.value) {
@@ -270,18 +306,87 @@ export function useArcgisMap() {
 
     function setAccessStartPlacementEnabled(enabled: boolean) {
         accessStartPlacementEnabled.value = enabled;
+        if (enabled) {
+            accessEntryPlacementEnabled.value = false;
+            setAccessEntryPlacementEnabledOnMap?.(false);
+        }
         setAccessStartPlacementEnabledOnMap?.(enabled);
+    }
+
+    function setAccessEntryPlacementEnabled(enabled: boolean) {
+        accessEntryPlacementEnabled.value = enabled;
+        if (enabled) {
+            accessStartPlacementEnabled.value = false;
+            setAccessStartPlacementEnabledOnMap?.(false);
+        }
+        setAccessEntryPlacementEnabledOnMap?.(enabled);
     }
 
     function clearAccessStart() {
         accessStart.value = null;
         setAccessStartPlacementEnabled(false);
         setAccessStartOnMap?.(null);
+        invalidateAccessRoute(true);
     }
 
     function clearAccessDestination() {
         accessDestination.value = null;
         setAccessDestinationOnMap?.(null);
+        invalidateAccessRoute(true);
+    }
+
+    function clearAccessRequestedEntry() {
+        accessRequestedEntry.value = null;
+        setAccessEntryPlacementEnabled(false);
+        setAccessRequestedEntryOnMap?.(null);
+        invalidateAccessRoute(false);
+    }
+
+    function removeAccessRoute() {
+        invalidateAccessRoute(false);
+    }
+
+    function invalidateAccessRoute(clearRequestedEntry: boolean) {
+        accessRequestGate.invalidate();
+        accessRoute.value = null;
+        accessRouteLoading.value = false;
+        accessRouteErrorKey.value = null;
+        setAccessRouteOnMap?.(null);
+        if (clearRequestedEntry) {
+            accessRequestedEntry.value = null;
+            accessEntryPlacementEnabled.value = false;
+            setAccessRequestedEntryOnMap?.(null);
+            setAccessEntryPlacementEnabledOnMap?.(false);
+        }
+    }
+
+    async function calculateAccess() {
+        if (!accessStart.value || !accessDestination.value) return;
+        invalidateAccessRoute(false);
+        const request = accessRequestGate.begin();
+        accessRouteLoading.value = true;
+        try {
+            const [start, destination, requestedEntry] = await Promise.all([
+                pointToAccessPosition(accessStart.value),
+                missionAreaToGeoJSON(accessDestination.value),
+                accessRequestedEntry.value ? pointToAccessPosition(accessRequestedEntry.value) : Promise.resolve(null),
+            ]);
+            const route = await calculateAccessRoute(start, destination, requestedEntry, request.signal);
+            if (!accessRequestGate.isCurrent(request.id)) return;
+            accessRoute.value = route;
+            setAccessRouteOnMap?.(route);
+        } catch (error) {
+            if (!accessRequestGate.isCurrent(request.id) || request.signal.aborted) return;
+            console.error('Access route calculation failed:', error);
+            accessRouteErrorKey.value = error instanceof AccessRouteApiError && error.status === 503
+                ? 'access.providerUnavailable'
+                : error instanceof AccessRouteApiError ? 'access.noApproach' : 'access.calculationFailed';
+        } finally {
+            if (accessRequestGate.isCurrent(request.id)) {
+                accessRouteLoading.value = false;
+                accessRequestGate.complete(request.id);
+            }
+        }
     }
 
     return {
@@ -303,6 +408,11 @@ export function useArcgisMap() {
         accessStart,
         accessDestination,
         accessStartPlacementEnabled,
+        accessRequestedEntry,
+        accessEntryPlacementEnabled,
+        accessRoute,
+        accessRouteLoading,
+        accessRouteError,
         routeStatistics: computed(() => loadedRoute.value?.statistics ?? null),
         selectedMissionAreas,
         initialize,
@@ -320,5 +430,9 @@ export function useArcgisMap() {
         setAccessStartPlacementEnabled,
         clearAccessStart,
         clearAccessDestination,
+        setAccessEntryPlacementEnabled,
+        clearAccessRequestedEntry,
+        calculateAccess,
+        removeAccessRoute,
     };
 }

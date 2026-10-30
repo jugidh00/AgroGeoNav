@@ -1,5 +1,46 @@
 # GeoZigZag routing checks
 
+## Access routing service
+
+`run_access_api.py` is a separate local service for proposing a road-network
+approach to a selected SIGPAC enclosure. It is independent from Sentinel NDVI
+and from coverage planning. From the `arcgis-leon` repository root, install its
+explicit dependencies in the routing environment, then start it on port 8001
+(or set `ACCESS_ROUTING_PORT`):
+
+```powershell
+.\routing\.venv\Scripts\python.exe -m pip install -r .\routing\requirements.txt
+.\routing\.venv\Scripts\python.exe -m routing.run_access_api
+```
+
+The frontend reads `VITE_ACCESS_ROUTING_BASE_URL`, defaulting to
+`http://127.0.0.1:8001`; `npm run dev` still starts only Vite.
+
+The service uses `truststore` at startup so Python HTTPS requests use the
+native operating-system trust store. This preserves TLS verification and lets
+managed Windows certificate authorities, including antivirus or corporate TLS
+inspection roots, be validated by the routing client. Do not disable TLS
+verification or replace the OSRM URL with HTTP to work around certificate
+errors.
+
+The service sends bounded, equally spaced exterior-boundary candidates to OSRM
+with the configurable `driving` profile. It uses a Shapely representative point
+only as an interior reference, never as an OSRM destination. Each accepted
+result distinguishes the interior reference, the requested boundary entry, and
+the endpoint returned by OSRM. The line between the network endpoint and the
+parcel boundary is a remaining separation, not a planned or validated crossing.
+
+Defaults are 12 candidates (hard range 3--24), three concurrent requests, 8 s
+per OSRM request, 30 s total evaluation, 100 m maximum start snap, 50 m maximum
+network-to-boundary separation, and a 10 m separation competition tolerance.
+All are configurable with the `ACCESS_*` environment variables declared in
+`access_config.py`. Candidates snapping within 5 m of the same network endpoint
+are deduplicated. The shortest route is chosen only among candidates within the
+configured tolerance of the smallest remaining separation, deterministically.
+
+OSRM snapping does not prove a physical, legal, or machine-passable entrance.
+The service does not create a straight-line or terrain-A* fallback.
+
 This directory validates the external GeoZigZag dependency, adapts exported `field.geojson` geometries, and can generate, validate and export coverage for one selected parcel; it does not read `mission.json` or connect to the ArcGIS interface, Sentinel, DEM, ROS 2, or Gazebo.
 
 ## Validated dependency

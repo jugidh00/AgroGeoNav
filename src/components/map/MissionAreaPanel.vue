@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 
 import type { MissionArea } from '../../types/MissionArea';
 import type { RouteStatistics } from '../../services/routes/parseGeoZigZagRouteGeoJSON';
+import type { AccessRoute } from '../../services/routes/accessRouteApi';
 import MissionAreaCard from './MissionAreaCard.vue';
 import { useI18n } from 'vue-i18n';
 
@@ -23,6 +24,11 @@ const props = defineProps<{
   accessStartSet: boolean;
   accessDestination: MissionArea | null;
   accessStartPlacementEnabled: boolean;
+  accessRequestedEntrySet: boolean;
+  accessEntryPlacementEnabled: boolean;
+  accessRoute: AccessRoute | null;
+  accessRouteLoading: boolean;
+  accessRouteError: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -38,6 +44,10 @@ const emit = defineEmits<{
   updateAccessStartPlacementEnabled: [enabled: boolean];
   clearAccessStart: [];
   clearAccessDestination: [];
+  updateAccessEntryPlacementEnabled: [enabled: boolean];
+  clearAccessRequestedEntry: [];
+  calculateAccess: [];
+  removeAccessRoute: [];
 }>();
 
 const isOpen = ref(false);
@@ -77,6 +87,10 @@ function handleRouteFileChange(event: Event) {
 
 function toggleAccessStartPlacement() {
   emit('updateAccessStartPlacementEnabled', !props.accessStartPlacementEnabled);
+}
+
+function toggleAccessEntryPlacement() {
+  emit('updateAccessEntryPlacementEnabled', !props.accessEntryPlacementEnabled);
 }
 </script>
 
@@ -191,10 +205,19 @@ function toggleAccessStartPlacement() {
           <p v-if="accessDestination">{{ t('access.destinationSet', { reference: accessDestination.recinto ?? accessDestination.sigpacReference }) }}</p>
           <p v-else>{{ t('access.destinationMissing') }}</p>
           <p class="mission-area-panel__access-help">{{ t('access.destinationHelp') }}</p>
+          <p v-if="accessRouteLoading" role="status">{{ t('access.calculating') }}</p>
+          <p v-if="accessRouteError" class="mission-area-panel__export-error" role="alert">{{ accessRouteError }}</p>
+          <p v-if="accessRoute" class="mission-area-panel__access-result">{{ t('access.routeDistance', { distance: formatNumber(accessRoute.routeDistanceM, 1) }) }}</p>
+          <p v-if="accessRoute" class="mission-area-panel__access-result">{{ t('access.remainingSeparation', { distance: formatNumber(accessRoute.remainingSeparationM, 1) }) }}</p>
+          <p v-if="accessRoute" class="mission-area-panel__access-help">{{ t('access.physicalCheck') }}</p>
           <div class="mission-area-panel__coverage-actions">
             <button type="button" @click="toggleAccessStartPlacement">{{ accessStartPlacementEnabled ? t('access.cancelStart') : t('access.placeStart') }}</button>
             <button v-if="accessStartSet" type="button" class="mission-area-panel__clear" @click="emit('clearAccessStart')">{{ t('access.clearStart') }}</button>
             <button v-if="accessDestination" type="button" class="mission-area-panel__clear" @click="emit('clearAccessDestination')">{{ t('access.clearDestination') }}</button>
+            <button type="button" :disabled="!accessStartSet || !accessDestination || accessRouteLoading" @click="emit('calculateAccess')">{{ t('access.calculate') }}</button>
+            <button type="button" :disabled="!accessStartSet || !accessDestination || accessRouteLoading" @click="toggleAccessEntryPlacement">{{ accessEntryPlacementEnabled ? t('access.cancelEntry') : t('access.correctEntry') }}</button>
+            <button v-if="accessRequestedEntrySet" type="button" class="mission-area-panel__clear" @click="emit('clearAccessRequestedEntry')">{{ t('access.clearCorrection') }}</button>
+            <button v-if="accessRoute" type="button" class="mission-area-panel__clear" @click="emit('removeAccessRoute')">{{ t('access.removeRoute') }}</button>
           </div>
         </section>
         <button
@@ -264,6 +287,7 @@ h2 { margin: 0; color: var(--app-text); font-size: .78rem; font-weight: 800; let
 .mission-area-panel__coverage h3, .mission-area-panel__access h3 { margin: 0; font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; }
 .mission-area-panel__access p { margin: 0; color: var(--app-text-muted); line-height: 1.35; }
 .mission-area-panel__access-help { font-size: .72rem; }
+.mission-area-panel__access-result { font-weight: 700; }
 .mission-area-panel__coverage label { display: flex; gap: .4rem; align-items: center; }
 .mission-area-panel__coverage-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
 .mission-area-panel__coverage-actions button { padding: .35rem .5rem; color: var(--app-text); background: var(--app-surface); border: 1px solid var(--app-border); border-radius: var(--app-radius-sm); font: inherit; cursor: pointer; }
