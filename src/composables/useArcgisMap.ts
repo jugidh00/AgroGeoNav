@@ -18,6 +18,11 @@ import {
     type AccessRoute,
 } from '../services/routes/accessRouteApi';
 import { createAccessRequestGate } from '../services/routes/accessRequestGate';
+import { useManualObstacles } from './useManualObstacles';
+import { createManualObstacle, ManualObstacleError } from '../services/obstacles/createManualObstacle';
+import type { ManualObstacle } from '../types/ManualObstacle';
+import type Graphic from '@arcgis/core/Graphic';
+import type Polygon from '@arcgis/core/geometry/Polygon';
 
 const MAX_ROUTE_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -53,6 +58,9 @@ export function useArcgisMap() {
     const accessRouteLoading = ref(false);
     const accessRouteErrorKey = ref<string | null>(null);
     const accessRouteError = computed(() => accessRouteErrorKey.value ? t(accessRouteErrorKey.value) : null);
+    const manualObstacleDrawingEnabled = ref(false);
+    const manualObstacleErrorKey = ref<string | null>(null);
+    const manualObstacleError = computed(() => manualObstacleErrorKey.value ? t(manualObstacleErrorKey.value) : null);
     const loadedRoute = shallowRef<ReturnType<typeof parseGeoZigZagRouteGeoJSON> | null>(null);
     const {
         selectedMissionAreas,
@@ -63,6 +71,12 @@ export function useArcgisMap() {
         isSigpacFeatureSelected,
         toggleMissionArea,
     } = useMission();
+    const {
+        manualObstacles,
+        addManualObstacle,
+        removeManualObstacle,
+        clearManualObstacles,
+    } = useManualObstacles();
     let setMissionAreasOnMap: ((missionAreas: MissionArea[]) => void) | null = null;
     let setNdviLayersVisibleOnMap: ((visible: boolean) => void) | null = null;
     let setRouteOnMap: ((route: ReturnType<typeof parseGeoZigZagRouteGeoJSON> | null) => Polyline | null) | null = null;
@@ -75,6 +89,8 @@ export function useArcgisMap() {
     let setAccessRequestedEntryOnMap: ((entry: Point | null) => void) | null = null;
     let setAccessEntryPlacementEnabledOnMap: ((enabled: boolean) => void) | null = null;
     let setAccessRouteOnMap: ((route: AccessRoute | null) => void) | null = null;
+    let setManualObstaclesOnMap: ((obstacles: ManualObstacle[]) => void) | null = null;
+    let setManualObstacleDrawingEnabledOnMap: ((enabled: boolean) => void) | null = null;
     let disposeMap: (() => void) | null = null;
     let routeLoadRequestId = 0;
     const accessRequestGate = createAccessRequestGate();
@@ -82,6 +98,25 @@ export function useArcgisMap() {
     watch(selectedMissionAreas, (missionAreas) => {
         setMissionAreasOnMap?.(missionAreas);
     });
+
+    watch(manualObstacles, (obstacles) => {
+        setManualObstaclesOnMap?.(obstacles);
+    });
+
+    async function handleManualObstacleCompleted(graphic: Graphic) {
+        manualObstacleErrorKey.value = null;
+        try {
+            if (!graphic.geometry || graphic.geometry.type !== 'polygon') {
+                throw new ManualObstacleError('obstacles.errors.empty');
+            }
+            const obstacle = await createManualObstacle(graphic.geometry as Polygon);
+            addManualObstacle(obstacle);
+        } catch (obstacleError) {
+            manualObstacleErrorKey.value = obstacleError instanceof ManualObstacleError
+                ? obstacleError.key
+                : 'obstacles.errors.invalid';
+        }
+    }
 
     async function initialize() {
         if(!mapContainer.value)  {
@@ -116,9 +151,21 @@ export function useArcgisMap() {
                 onSelectionDrawingChanged: (active) => {
                     if (active) {
                         accessStartPlacementEnabled.value = false;
+                        accessEntryPlacementEnabled.value = false;
                         setAccessStartPlacementEnabledOnMap?.(false);
+                        setAccessEntryPlacementEnabledOnMap?.(false);
                     }
                 },
+                onManualObstacleDrawingChanged: (active) => {
+                    manualObstacleDrawingEnabled.value = active;
+                    if (active) {
+                        accessStartPlacementEnabled.value = false;
+                        accessEntryPlacementEnabled.value = false;
+                        setAccessStartPlacementEnabledOnMap?.(false);
+                        setAccessEntryPlacementEnabledOnMap?.(false);
+                    }
+                },
+                onManualObstacleCompleted: handleManualObstacleCompleted,
             });
 
             map.value = result.map;
@@ -136,6 +183,8 @@ export function useArcgisMap() {
             setAccessRequestedEntryOnMap = result.setAccessRequestedEntry;
             setAccessEntryPlacementEnabledOnMap = result.setAccessEntryPlacementEnabled;
             setAccessRouteOnMap = result.setAccessRoute;
+            setManualObstaclesOnMap = result.setManualObstacles;
+            setManualObstacleDrawingEnabledOnMap = result.setManualObstacleDrawingEnabled;
             disposeMap = result.dispose;
             setMissionAreasOnMap(selectedMissionAreas.value);
             setNdviLayersVisibleOnMap(ndviVisible.value);
@@ -143,6 +192,7 @@ export function useArcgisMap() {
             setAccessDestinationOnMap(accessDestination.value);
             setAccessRequestedEntryOnMap(accessRequestedEntry.value);
             setAccessRouteOnMap(accessRoute.value);
+            setManualObstaclesOnMap(manualObstacles.value);
 
             await view.value.when();
 
@@ -164,6 +214,7 @@ export function useArcgisMap() {
         routeLoadRequestId += 1;
         invalidateAccessRoute(false);
         setMissionAreasOnMap?.([]);
+        setManualObstaclesOnMap?.([]);
         setRouteOnMap?.(null);
         disposeMap?.();
         setNdviLayersVisibleOnMap = null;
@@ -177,6 +228,8 @@ export function useArcgisMap() {
         setAccessRequestedEntryOnMap = null;
         setAccessEntryPlacementEnabledOnMap = null;
         setAccessRouteOnMap = null;
+        setManualObstaclesOnMap = null;
+        setManualObstacleDrawingEnabledOnMap = null;
         disposeMap = null;
 
         if(view.value) {
@@ -309,6 +362,7 @@ export function useArcgisMap() {
         if (enabled) {
             accessEntryPlacementEnabled.value = false;
             setAccessEntryPlacementEnabledOnMap?.(false);
+            setManualObstacleDrawingEnabled(false);
         }
         setAccessStartPlacementEnabledOnMap?.(enabled);
     }
@@ -318,8 +372,21 @@ export function useArcgisMap() {
         if (enabled) {
             accessStartPlacementEnabled.value = false;
             setAccessStartPlacementEnabledOnMap?.(false);
+            setManualObstacleDrawingEnabled(false);
         }
         setAccessEntryPlacementEnabledOnMap?.(enabled);
+    }
+
+    function setManualObstacleDrawingEnabled(enabled: boolean) {
+        manualObstacleErrorKey.value = null;
+        manualObstacleDrawingEnabled.value = enabled;
+        if (enabled) {
+            accessStartPlacementEnabled.value = false;
+            accessEntryPlacementEnabled.value = false;
+            setAccessStartPlacementEnabledOnMap?.(false);
+            setAccessEntryPlacementEnabledOnMap?.(false);
+        }
+        setManualObstacleDrawingEnabledOnMap?.(enabled);
     }
 
     function clearAccessStart() {
@@ -413,6 +480,9 @@ export function useArcgisMap() {
         accessRoute,
         accessRouteLoading,
         accessRouteError,
+        manualObstacles,
+        manualObstacleDrawingEnabled,
+        manualObstacleError,
         routeStatistics: computed(() => loadedRoute.value?.statistics ?? null),
         selectedMissionAreas,
         initialize,
@@ -434,5 +504,8 @@ export function useArcgisMap() {
         clearAccessRequestedEntry,
         calculateAccess,
         removeAccessRoute,
+        setManualObstacleDrawingEnabled,
+        removeManualObstacle,
+        clearManualObstacles,
     };
 }

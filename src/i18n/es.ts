@@ -35,6 +35,15 @@ export const es = {
     physicalCheck: 'El ajuste a la red no confirma un paso físico ni valida la ruta para maquinaria.',
     noApproach: 'No se ha encontrado una aproximación de red aceptable al recinto.', providerUnavailable: 'El proveedor de rutas no está disponible.', calculationFailed: 'No se ha podido calcular el acceso.',
   },
+  obstacles: {
+    title: 'Obstáculos', empty: 'No hay obstáculos manuales.', draw: 'Dibujar obstáculo', cancelDraw: 'Cancelar dibujo',
+    instruction: 'Dibuja un rectángulo en el mapa para definir un obstáculo. Pulsa Escape para cancelar.', area: 'Superficie: {area} m²',
+    remove: 'Quitar obstáculo', clear: 'Quitar todos', limitation: 'Los obstáculos todavía no afectan al cálculo de acceso ni a la cobertura.',
+    errors: {
+      empty: 'El obstáculo no contiene una geometría válida.', degenerate: 'El obstáculo debe tener una superficie válida y no degenerada.',
+      selfIntersecting: 'El polígono del obstáculo no puede autointersectarse.', invalid: 'No se ha podido crear el obstáculo.',
+    },
+  },
   ndvi: {
     data: 'Datos NDVI', pending: 'NDVI pendiente', processing: 'Procesando Sentinel-2', calculating: 'Calculando NDVI...',
     failed: 'No se pudo calcular el NDVI', unavailable: 'Información NDVI no disponible', mean: 'NDVI medio',
@@ -51,7 +60,7 @@ export const es = {
   },
   layers: {
     selection: 'Zona seleccionada', mission: 'Zona de misión', coverage: 'Cobertura cargada', waypoints: 'Puntos de cobertura', outsideCoverage: 'Tramos de cobertura fuera de la parcela', workingPolygon: 'Polígono interior de trabajo',
-    ndvi: 'NDVI - Recinto {reference}', ndviMask: 'Máscara NDVI - Recinto {reference}',
+    ndvi: 'NDVI - Recinto {reference}', ndviMask: 'Máscara NDVI - Recinto {reference}', obstacles: 'Obstáculos manuales',
   },
   units: { hectares: '{value} ha', slope: '{value} % pendiente', meters: '{value} m', percent: '{value} %', resolution: '{width} × {height} m' },
 } as const;

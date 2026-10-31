@@ -34,6 +34,15 @@ export const en = {
     physicalCheck: 'The network snap does not confirm a physical crossing or validate the route for agricultural machinery.',
     noApproach: 'No acceptable network approach to the field was found.', providerUnavailable: 'The routing provider is unavailable.', calculationFailed: 'The access route could not be calculated.',
   },
+  obstacles: {
+    title: 'Obstacles', empty: 'There are no manual obstacles.', draw: 'Draw obstacle', cancelDraw: 'Cancel drawing',
+    instruction: 'Draw a rectangle on the map to define an obstacle. Press Escape to cancel.', area: 'Area: {area} m²',
+    remove: 'Remove obstacle', clear: 'Remove all', limitation: 'Obstacles do not yet affect access or coverage calculations.',
+    errors: {
+      empty: 'The obstacle does not contain valid geometry.', degenerate: 'The obstacle must have a valid, non-degenerate area.',
+      selfIntersecting: 'The obstacle polygon cannot self-intersect.', invalid: 'The obstacle could not be created.',
+    },
+  },
   ndvi: {
     data: 'NDVI data', pending: 'NDVI pending', processing: 'Processing Sentinel-2', calculating: 'Calculating NDVI...',
     failed: 'NDVI could not be calculated', unavailable: 'NDVI information unavailable', mean: 'Mean NDVI',
@@ -50,7 +59,7 @@ export const en = {
   },
   layers: {
     selection: 'Selected area', mission: 'Mission area', coverage: 'Loaded coverage', waypoints: 'Coverage waypoints', outsideCoverage: 'Coverage segments outside the field', workingPolygon: 'Inner working polygon',
-    ndvi: 'NDVI - Enclosure {reference}', ndviMask: 'NDVI mask - Enclosure {reference}',
+    ndvi: 'NDVI - Enclosure {reference}', ndviMask: 'NDVI mask - Enclosure {reference}', obstacles: 'Manual obstacles',
   },
   units: { hectares: '{value} ha', slope: '{value} % slope', meters: '{value} m', percent: '{value}%', resolution: '{width} × {height} m' },
 } as const;

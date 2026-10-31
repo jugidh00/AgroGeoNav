@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import type { MissionArea } from '../../types/MissionArea';
 import type { RouteStatistics } from '../../services/routes/parseGeoZigZagRouteGeoJSON';
 import type { AccessRoute } from '../../services/routes/accessRouteApi';
+import type { ManualObstacle } from '../../types/ManualObstacle';
 import MissionAreaCard from './MissionAreaCard.vue';
 import { useI18n } from 'vue-i18n';
 
@@ -29,6 +30,9 @@ const props = defineProps<{
   accessRoute: AccessRoute | null;
   accessRouteLoading: boolean;
   accessRouteError: string | null;
+  manualObstacles: ManualObstacle[];
+  manualObstacleDrawingEnabled: boolean;
+  manualObstacleError: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -48,6 +52,9 @@ const emit = defineEmits<{
   clearAccessRequestedEntry: [];
   calculateAccess: [];
   removeAccessRoute: [];
+  updateManualObstacleDrawingEnabled: [enabled: boolean];
+  removeManualObstacle: [id: string];
+  clearManualObstacles: [];
 }>();
 
 const isOpen = ref(false);
@@ -91,6 +98,10 @@ function toggleAccessStartPlacement() {
 
 function toggleAccessEntryPlacement() {
   emit('updateAccessEntryPlacementEnabled', !props.accessEntryPlacementEnabled);
+}
+
+function toggleManualObstacleDrawing() {
+  emit('updateManualObstacleDrawingEnabled', !props.manualObstacleDrawingEnabled);
 }
 </script>
 
@@ -220,6 +231,23 @@ function toggleAccessEntryPlacement() {
             <button v-if="accessRoute" type="button" class="mission-area-panel__clear" @click="emit('removeAccessRoute')">{{ t('access.removeRoute') }}</button>
           </div>
         </section>
+        <section class="mission-area-panel__obstacles" :aria-label="t('obstacles.title')">
+          <h3>{{ t('obstacles.title') }} · {{ manualObstacles.length }}</h3>
+          <p>{{ t('obstacles.instruction') }}</p>
+          <p class="mission-area-panel__obstacle-limitation">{{ t('obstacles.limitation') }}</p>
+          <p v-if="manualObstacleError" class="mission-area-panel__export-error" role="alert">{{ manualObstacleError }}</p>
+          <p v-if="manualObstacles.length === 0" class="mission-area-panel__obstacle-empty">{{ t('obstacles.empty') }}</p>
+          <ul v-else class="mission-area-panel__obstacle-list">
+            <li v-for="(obstacle, index) in manualObstacles" :key="obstacle.id">
+              <span>{{ t('obstacles.title') }} {{ index + 1 }}: {{ t('obstacles.area', { area: formatNumber(obstacle.areaM2, 1) }) }}</span>
+              <button type="button" class="mission-area-panel__clear" @click="emit('removeManualObstacle', obstacle.id)">{{ t('obstacles.remove') }}</button>
+            </li>
+          </ul>
+          <div class="mission-area-panel__coverage-actions">
+            <button type="button" @click="toggleManualObstacleDrawing">{{ manualObstacleDrawingEnabled ? t('obstacles.cancelDraw') : t('obstacles.draw') }}</button>
+            <button type="button" class="mission-area-panel__clear" :disabled="manualObstacles.length === 0" @click="emit('clearManualObstacles')">{{ t('obstacles.clear') }}</button>
+          </div>
+        </section>
         <button
           class="mission-area-panel__download"
           type="button"
@@ -283,9 +311,9 @@ h2 { margin: 0; color: var(--app-text); font-size: .78rem; font-weight: 800; let
 .mission-area-panel__clear { color: #991b1b; background: var(--app-surface); border: 1px solid #fecaca; cursor: pointer; }
 .mission-area-panel__clear:hover { background: var(--app-danger-surface); border-color: #fca5a5; }
 .mission-area-panel__download:disabled, .mission-area-panel__download-geometry:disabled, .mission-area-panel__load-route:disabled, .mission-area-panel__clear:disabled { cursor: not-allowed; opacity: .55; }
-.mission-area-panel__coverage, .mission-area-panel__access { display: grid; grid-column: 1 / -1; gap: .45rem; padding: .65rem; background: var(--app-surface-muted); border: 1px solid var(--app-border); border-radius: var(--app-radius-sm); font-size: .76rem; }
-.mission-area-panel__coverage h3, .mission-area-panel__access h3 { margin: 0; font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; }
-.mission-area-panel__access p { margin: 0; color: var(--app-text-muted); line-height: 1.35; }
+.mission-area-panel__coverage, .mission-area-panel__access, .mission-area-panel__obstacles { display: grid; grid-column: 1 / -1; gap: .45rem; padding: .65rem; background: var(--app-surface-muted); border: 1px solid var(--app-border); border-radius: var(--app-radius-sm); font-size: .76rem; }
+.mission-area-panel__coverage h3, .mission-area-panel__access h3, .mission-area-panel__obstacles h3 { margin: 0; font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; }
+.mission-area-panel__access p, .mission-area-panel__obstacles p { margin: 0; color: var(--app-text-muted); line-height: 1.35; }
 .mission-area-panel__access-help { font-size: .72rem; }
 .mission-area-panel__access-result { font-weight: 700; }
 .mission-area-panel__coverage label { display: flex; gap: .4rem; align-items: center; }
@@ -295,5 +323,9 @@ h2 { margin: 0; color: var(--app-text); font-size: .78rem; font-weight: 800; let
 .mission-area-panel__statistics { display: grid; grid-template-columns: 1fr auto; gap: .25rem .5rem; margin: 0; }
 .mission-area-panel__statistics dt, .mission-area-panel__statistics dd { margin: 0; }
 .mission-area-panel__statistics dd { text-align: right; }
+.mission-area-panel__obstacle-limitation { font-size: .72rem; }
+.mission-area-panel__obstacle-list { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.mission-area-panel__obstacle-list li { display: flex; gap: .5rem; align-items: center; justify-content: space-between; }
+.mission-area-panel__obstacle-list .mission-area-panel__clear { padding: .25rem .4rem; font-size: .7rem; }
 @media (prefers-reduced-motion: reduce) { .mission-area-panel__drawer { transition: none; } }
 </style>

@@ -24,7 +24,10 @@ import {
     createMissionAreaLayer,
     updateMissionAreaGraphics,
 } from './createMissionAreaLayer';
-import { createAreaSelectionSketch } from './createAreaSelectionSketch';
+import { createManualObstacleLayer, updateManualObstacleGraphics } from './createManualObstacleLayer';
+import { createDrawingSketch } from './createDrawingSketch';
+import { removeCompletedSelectionGraphic } from './removeCompletedSelectionGraphic';
+import { createSigpacRequestGate } from './sigpacRequestGate';
 import { createBaseMap } from './createBaseMap';
 import {
     createRouteLayer,
@@ -51,6 +54,7 @@ import type { MissionArea } from '../../types/MissionArea';
 import type { GeoZigZagRoute } from '../routes/parseGeoZigZagRouteGeoJSON';
 import { t } from '../../i18n';
 import type { AccessRoute } from '../routes/accessRouteApi';
+import type { ManualObstacle } from '../../types/ManualObstacle';
 
 interface CreateMapOptions {
     onMissionAreaToggled?: (feature: Graphic) => MissionArea[];
@@ -59,6 +63,8 @@ interface CreateMapOptions {
     onAccessStartSelected?: (point: Point) => void;
     onAccessRequestedEntrySelected?: (point: Point) => void;
     onSelectionDrawingChanged?: (active: boolean) => void;
+    onManualObstacleDrawingChanged?: (active: boolean) => void;
+    onManualObstacleCompleted?: (graphic: Graphic) => void | Promise<void>;
 }
 
 interface NdviLayerEntry {
@@ -88,6 +94,7 @@ export async function createMap(
     const recintosLayer = createDynamicSigpacRecintosLayer();
     const areaSelectionLayer = createAreaSelectionLayer();
     const missionAreaLayer = createMissionAreaLayer();
+    const manualObstacleLayer = createManualObstacleLayer();
     const routeLayer = createRouteLayer();
     const workingPolygonLayer = createWorkingPolygonLayer();
     const outsideRouteSegmentsLayer = createOutsideRouteSegmentsLayer();
@@ -99,11 +106,12 @@ export async function createMap(
     const accessMarkersLayer = createAccessMarkersLayer();
     const accessRequestedEntryLayer = createAccessRequestedEntryLayer();
     const ndviLayersByMissionAreaId = new globalThis.Map<string, NdviLayerEntry>();
-    let currentSigpacRequestController: AbortController | null = null;
+    const sigpacRequestGate = createSigpacRequestGate();
     let ndviLayersVisible = true;
     let accessStartPlacementEnabled = false;
     let selectionDrawingActive = false;
     let accessEntryPlacementEnabled = false;
+    let manualObstacleDrawingActive = false;
 
     function setMissionAreas(missionAreas: MissionArea[]) {
         updateMissionAreaGraphics(missionAreaLayer, missionAreas);
@@ -112,6 +120,10 @@ export async function createMap(
 
     function setRoute(route: GeoZigZagRoute | null) {
         return updateRouteGraphics(routeLayer, workingPolygonLayer, outsideRouteSegmentsLayer, waypointLayer, route);
+    }
+
+    function setManualObstacles(obstacles: ManualObstacle[]) {
+        updateManualObstacleGraphics(manualObstacleLayer, obstacles);
     }
 
     function setAccessStart(start: Point | null) {
@@ -124,6 +136,7 @@ export async function createMap(
 
     function setAccessStartPlacementEnabled(enabled: boolean) {
         accessStartPlacementEnabled = enabled;
+        if (enabled) drawingSketch.cancel();
     }
 
     function setAccessRequestedEntry(entry: Point | null) {
@@ -132,6 +145,7 @@ export async function createMap(
 
     function setAccessEntryPlacementEnabled(enabled: boolean) {
         accessEntryPlacementEnabled = enabled;
+        if (enabled) drawingSketch.cancel();
     }
 
     function setAccessRoute(route: AccessRoute | null) {
@@ -257,14 +271,12 @@ export async function createMap(
         graphic: Graphic;
         tool: string;
     }) {
-        currentSigpacRequestController?.abort();
-
-        const abortController = new AbortController();
-        currentSigpacRequestController = abortController;
+        const request = sigpacRequestGate.begin();
+        const isCurrent = () => sigpacRequestGate.isCurrent(request.id) && !request.signal.aborted;
 
         const selectionGeometry = graphic.geometry;
 
-        if (!selectionGeometry) {
+        if (!selectionGeometry || !isCurrent()) {
             return;
         }
 
@@ -272,6 +284,7 @@ export async function createMap(
             geometry: projectedSelectionGeometry,
             bbox,
         } = await projectSelectionGeometry(selectionGeometry);
+        if (!isCurrent()) return;
 
         console.info('Consultando SIGPAC...', bbox);
 
@@ -283,15 +296,16 @@ export async function createMap(
             bboxHeight > SIGPAC_MAX_BBOX_HEIGHT_DEGREES
         ) {
             console.warn('La seleccion es demasiado grande para una consulta segura en esta fase.');
+            if (!isCurrent()) return;
             await clearFeatureLayer(recintosLayer);
             return;
         }
 
         const result = await fetchSigpacRecintosByBbox(bbox, {
-            signal: abortController.signal,
+            signal: request.signal,
         });
 
-        if (abortController.signal.aborted) {
+        if (!isCurrent()) {
             return;
         }
 
@@ -307,6 +321,7 @@ export async function createMap(
                 projectedSelectionGeometry,
             )
             : result.features;
+        if (!isCurrent()) return;
 
         if (tool === 'polygon') {
             console.info(
@@ -317,16 +332,17 @@ export async function createMap(
         console.info(`Recintos espaciales seleccionados: ${visibleFeatures.length}`);
 
         const enrichedFeatures = await enrichSigpacRecintos(visibleFeatures, {
-            signal: abortController.signal,
+            signal: request.signal,
         });
 
-        if (abortController.signal.aborted) {
+        if (!isCurrent()) {
             return;
         }
 
         const graphics = createSigpacGraphics(
             enrichedFeatures,
         );
+        if (!isCurrent()) return;
 
         console.info('Graphics ArcGIS creados:', graphics.length);
 
@@ -339,12 +355,16 @@ export async function createMap(
         }
 
         await clearFeatureLayer(recintosLayer);
+        if (!isCurrent()) return;
 
         if (graphics.length > 0) {
             await recintosLayer.applyEdits({
                 addFeatures: graphics,
             });
         }
+        if (!isCurrent()) return;
+
+        removeCompletedSelectionGraphic(areaSelectionLayer, graphic, isCurrent());
 
         if (result.features.length === 0) {
             console.info('SIGPAC no ha devuelto recintos para esta seleccion.');
@@ -355,11 +375,13 @@ export async function createMap(
                 'SIGPAC ha indicado que existen mas resultados que los devueltos por el limite actual.',
             );
         }
+
+        sigpacRequestGate.complete(request.id);
     }
     
     const map = new Map({
         basemap: basemapResult.basemap ?? undefined,
-        layers: [recintosLayer, missionAreaLayer, accessDestinationLayer, accessGapLayer, accessRouteLayer, accessMarkersLayer, accessRequestedEntryLayer, workingPolygonLayer, routeLayer, outsideRouteSegmentsLayer, waypointLayer, accessStartLayer, areaSelectionLayer],
+        layers: [recintosLayer, missionAreaLayer, manualObstacleLayer, accessDestinationLayer, accessGapLayer, accessRouteLayer, accessMarkersLayer, accessRequestedEntryLayer, workingPolygonLayer, routeLayer, outsideRouteSegmentsLayer, waypointLayer, accessStartLayer, areaSelectionLayer],
     });
 
     const view = new MapView({
@@ -415,7 +437,7 @@ export async function createMap(
     view.addHandles([popupActionHandle, popupFeatureHandle]);
 
     const accessStartHandle = view.on('click', (event: ClickEvent) => {
-        if ((!accessStartPlacementEnabled && !accessEntryPlacementEnabled) || selectionDrawingActive || !event.mapPoint) {
+        if ((!accessStartPlacementEnabled && !accessEntryPlacementEnabled) || selectionDrawingActive || manualObstacleDrawingActive || !event.mapPoint) {
             return;
         }
 
@@ -431,10 +453,11 @@ export async function createMap(
         }
     });
 
-    const areaSelectionSketch = createAreaSelectionSketch({
+    const drawingSketch = createDrawingSketch({
         view,
-        layer: areaSelectionLayer,
-        onDrawingStateChange: (active) => {
+        selectionLayer: areaSelectionLayer,
+        obstacleLayer: manualObstacleLayer,
+        onSelectionDrawingChanged: (active) => {
             selectionDrawingActive = active;
             if (active) {
                 accessStartPlacementEnabled = false;
@@ -443,15 +466,32 @@ export async function createMap(
             options.onSelectionDrawingChanged?.(active);
         },
         onSelectionComplete: handleSelectionComplete,
+        onObstacleDrawingChanged: (active) => {
+            manualObstacleDrawingActive = active;
+            if (active) {
+                accessStartPlacementEnabled = false;
+                accessEntryPlacementEnabled = false;
+            }
+            options.onManualObstacleDrawingChanged?.(active);
+        },
+        onObstacleComplete: options.onManualObstacleCompleted,
     });
-    view.ui.add(areaSelectionSketch, 'top-right');
+    view.ui.add(drawingSketch.element, 'top-right');
+
+    function setManualObstacleDrawingEnabled(enabled: boolean) {
+        if (enabled) {
+            drawingSketch.startObstacle();
+            return;
+        }
+        drawingSketch.cancel();
+    }
 
     function dispose() {
-        currentSigpacRequestController?.abort();
-        currentSigpacRequestController = null;
+        sigpacRequestGate.invalidate();
         updateRouteGraphics(routeLayer, workingPolygonLayer, outsideRouteSegmentsLayer, waypointLayer, null);
         updateAccessRouteGraphics(accessRouteLayer, accessGapLayer, accessMarkersLayer, null);
-        view.ui.remove(areaSelectionSketch);
+        view.ui.remove(drawingSketch.element);
+        drawingSketch.dispose();
         accessStartHandle.remove();
 
         for (const { groupLayer } of ndviLayersByMissionAreaId.values()) {
@@ -467,6 +507,7 @@ export async function createMap(
         basemapWarning: basemapResult.warning,
         basemapLoaded: basemapResult.loaded,
         setMissionAreas,
+        setManualObstacles,
         setNdviLayersVisible,
         setRoute,
         setRouteVisible,
@@ -478,6 +519,7 @@ export async function createMap(
         setAccessRequestedEntry,
         setAccessEntryPlacementEnabled,
         setAccessRoute,
+        setManualObstacleDrawingEnabled,
         dispose,
     };
 }

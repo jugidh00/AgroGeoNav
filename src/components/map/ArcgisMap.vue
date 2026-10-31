@@ -37,6 +37,9 @@ const {
   accessRoute,
   accessRouteLoading,
   accessRouteError,
+  manualObstacles,
+  manualObstacleDrawingEnabled,
+  manualObstacleError,
   initialize,
   destroy,
   removeMissionAreaFromMap,
@@ -56,6 +59,9 @@ const {
   clearAccessRequestedEntry,
   calculateAccess,
   removeAccessRoute,
+  setManualObstacleDrawingEnabled,
+  removeManualObstacle,
+  clearManualObstacles,
 } = useArcgisMap();
 
 const ndviControlContainer = ref<HTMLDivElement | null>(null);
@@ -171,7 +177,10 @@ onBeforeUnmount(() => {
       :access-entry-placement-enabled="accessEntryPlacementEnabled"
       :access-route="accessRoute"
       :access-route-loading="accessRouteLoading"
-      :access-route-error="accessRouteError"
+       :access-route-error="accessRouteError"
+       :manual-obstacles="manualObstacles"
+       :manual-obstacle-drawing-enabled="manualObstacleDrawingEnabled"
+       :manual-obstacle-error="manualObstacleError"
       @remove="removeMissionAreaFromMap"
       @clear="clearMissionSelection"
       @download="downloadMission"
@@ -187,7 +196,10 @@ onBeforeUnmount(() => {
       @update-access-entry-placement-enabled="setAccessEntryPlacementEnabled"
       @clear-access-requested-entry="clearAccessRequestedEntry"
       @calculate-access="calculateAccess"
-      @remove-access-route="removeAccessRoute"
+       @remove-access-route="removeAccessRoute"
+       @update-manual-obstacle-drawing-enabled="setManualObstacleDrawingEnabled"
+       @remove-manual-obstacle="removeManualObstacle"
+       @clear-manual-obstacles="clearManualObstacles"
     />
 
     <div
