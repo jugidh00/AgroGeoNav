@@ -3,6 +3,7 @@ import SpatialReference from '@arcgis/core/geometry/SpatialReference';
 import * as projectOperator from '@arcgis/core/geometry/operators/projectOperator';
 
 import type { GeoJSONPolygon } from '../arcgis/missionAreaToGeoJSON';
+import type { ManualObstacle } from '../../types/ManualObstacle';
 
 const ACCESS_ROUTING_BASE_URL = import.meta.env.VITE_ACCESS_ROUTING_BASE_URL ?? 'http://127.0.0.1:8001';
 
@@ -21,6 +22,9 @@ export interface AccessRoute {
   startSnapM: number;
   endpointSnapM: number;
   requestedEntry: [number, number] | null;
+  candidatesBlockedByObstacles: number;
+  remainingSeparationBlockedByObstacles: boolean;
+  separationsBlockedByObstacles: number;
 }
 
 export class AccessRouteApiError extends Error {
@@ -65,6 +69,10 @@ export function parseAccessRoute(value: unknown): AccessRoute {
     if (typeof value !== 'number' || !Number.isFinite(value)) throw new AccessRouteApiError(`Invalid ${name}.`);
     return value;
   };
+  const boolean = (name: string): boolean => {
+    if (typeof response[name] !== 'boolean') throw new AccessRouteApiError(`Invalid ${name}.`);
+    return response[name] as boolean;
+  };
   return {
     coordinates: route.geometry.coordinates.map((position, index) => parsePosition(position, `route coordinate ${index}`)),
     interiorReference: parsePointFeature(features, 'interior-reference'),
@@ -78,6 +86,16 @@ export function parseAccessRoute(value: unknown): AccessRoute {
       (response.requestedEntry as { coordinates?: unknown } | undefined)?.coordinates,
       'requested entry',
     ),
+    candidatesBlockedByObstacles: numeric('candidatesBlockedByObstacles'),
+    remainingSeparationBlockedByObstacles: boolean('remainingSeparationBlockedByObstacles'),
+    separationsBlockedByObstacles: numeric('separationsBlockedByObstacles'),
+  };
+}
+
+function obstacleToGeoJSON(obstacle: ManualObstacle): GeoJSONPolygon {
+  return {
+    type: 'Polygon',
+    coordinates: obstacle.geometry.rings.map((ring) => ring.map(([longitude, latitude]) => [longitude, latitude])),
   };
 }
 
@@ -99,12 +117,13 @@ export async function calculateAccessRoute(
   start: AccessPosition,
   destination: GeoJSONPolygon,
   requestedEntry: AccessPosition | null,
+  obstacles: ManualObstacle[],
   signal?: AbortSignal,
 ): Promise<AccessRoute> {
   const response = await fetch(`${ACCESS_ROUTING_BASE_URL}/access-route`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ start, destination, requestedEntry }),
+    body: JSON.stringify({ start, destination, requestedEntry, obstacles: obstacles.map(obstacleToGeoJSON) }),
     signal,
   });
   let payload: unknown;

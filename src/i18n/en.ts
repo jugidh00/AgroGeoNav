@@ -33,11 +33,13 @@ export const en = {
     routeDistance: 'Network distance: {distance} m.', remainingSeparation: 'Remaining separation to field: {distance} m.',
     physicalCheck: 'The network snap does not confirm a physical crossing or validate the route for agricultural machinery.',
     noApproach: 'No acceptable network approach to the field was found.', providerUnavailable: 'The routing provider is unavailable.', calculationFailed: 'The access route could not be calculated.',
+    obstacleBlocked: 'Obstacles block the evaluated network approaches. This does not rule out other possible routes.',
+    remainingSeparationBlocked: 'The remaining separation to the field crosses or touches an obstacle.', recalculationNeeded: 'Obstacles changed. Recalculate access.',
   },
   obstacles: {
     title: 'Obstacles', empty: 'There are no manual obstacles.', draw: 'Draw obstacle', cancelDraw: 'Cancel drawing',
     instruction: 'Draw a rectangle on the map to define an obstacle. Press Escape to cancel.', area: 'Area: {area} m²',
-    remove: 'Remove obstacle', clear: 'Remove all', limitation: 'Obstacles do not yet affect access or coverage calculations.',
+    remove: 'Remove obstacle', clear: 'Remove all', limitation: 'Obstacles block routes and separations that cross or touch them. Vehicle width, turning radius and clearances are not modelled.',
     errors: {
       empty: 'The obstacle does not contain valid geometry.', degenerate: 'The obstacle must have a valid, non-degenerate area.',
       selfIntersecting: 'The obstacle polygon cannot self-intersect.', invalid: 'The obstacle could not be created.',

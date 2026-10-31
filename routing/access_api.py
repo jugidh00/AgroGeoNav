@@ -22,6 +22,7 @@ class AccessRequest(BaseModel):
     start: Position
     destination: dict[str, Any]
     requestedEntry: Position | None = None
+    obstacles: list[dict[str, Any]] = Field(default_factory=list, max_length=100)
 
 
 def _point(point: tuple[float, float]) -> dict[str, Any]:
@@ -58,7 +59,7 @@ def create_app(config: AccessConfig | None = None, provider: Any | None = None) 
             request.requestedEntry.longitude,
         )
         try:
-            plan = plan_access(start, request.destination, provider, settings, requested)
+            plan = plan_access(start, request.destination, provider, settings, requested, request.obstacles)
         except AccessProviderError as error:
             raise HTTPException(status_code=503, detail=str(error)) from error
         except AccessPlanningError as error:
@@ -74,6 +75,7 @@ def create_app(config: AccessConfig | None = None, provider: Any | None = None) 
                     "kind": "network-route",
                     "distance_m": plan.route_distance_m,
                     "remaining_separation_m": plan.remaining_separation_m,
+                    "remaining_separation_blocked_by_obstacles": plan.remaining_separation_blocked_by_obstacles,
                 },
                 "geometry": {"type": "LineString", "coordinates": route_coordinates},
             },
@@ -97,6 +99,9 @@ def create_app(config: AccessConfig | None = None, provider: Any | None = None) 
             "endpointSnapM": plan.endpoint_snap_m,
             "candidatesConsidered": plan.candidates_considered,
             "candidatesAccepted": plan.candidates_accepted,
+            "candidatesBlockedByObstacles": plan.candidates_blocked_by_obstacles,
+            "remainingSeparationBlockedByObstacles": plan.remaining_separation_blocked_by_obstacles,
+            "separationsBlockedByObstacles": plan.separations_blocked_by_obstacles,
             "profile": settings.osrm_profile,
             "source": "osrm-live",
         }

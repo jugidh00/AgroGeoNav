@@ -25,6 +25,10 @@ class AccessProviderError(AccessPlanningError):
     """Raised when the routing provider cannot evaluate any candidate."""
 
 
+class ObstacleBlockedRouteError(AccessPlanningError):
+    """Raised when an OSRM route intersects or touches a known obstacle."""
+
+
 class AccessProvider(Protocol):
     def route(self, points: Sequence[PointLL], profile: str = "driving", route_key: str | None = None) -> Any:
         ...
@@ -39,6 +43,7 @@ class CandidateResult:
     remaining_separation_m: float
     start_snap_m: float
     endpoint_snap_m: float
+    remaining_separation_blocked_by_obstacles: bool
 
 
 @dataclass(frozen=True)
@@ -54,6 +59,9 @@ class AccessPlan:
     requested_entry: PointLL | None
     candidates_considered: int
     candidates_accepted: int
+    candidates_blocked_by_obstacles: int
+    remaining_separation_blocked_by_obstacles: bool
+    separations_blocked_by_obstacles: int
 
 
 def _ll(point: Point) -> PointLL:
@@ -98,6 +106,40 @@ def _parse_geometry(geojson: dict[str, Any]) -> Polygon | MultiPolygon:
     return geometry
 
 
+def _validate_wgs84_coordinates(coordinates: Any) -> None:
+    if isinstance(coordinates, (list, tuple)) and coordinates and isinstance(coordinates[0], (int, float)):
+        if len(coordinates) < 2:
+            raise AccessPlanningError("An obstacle coordinate must contain longitude and latitude.")
+        longitude, latitude = coordinates[:2]
+        if not all(isinstance(value, (int, float)) and math.isfinite(value) for value in (longitude, latitude)):
+            raise AccessPlanningError("Obstacle coordinates must be finite numbers.")
+        if not -180 <= longitude <= 180 or not -90 <= latitude <= 90:
+            raise AccessPlanningError("Obstacle coordinates must be WGS84 longitude/latitude values.")
+        return
+    if not isinstance(coordinates, (list, tuple)) or not coordinates:
+        raise AccessPlanningError("An obstacle geometry has no coordinates.")
+    for value in coordinates:
+        _validate_wgs84_coordinates(value)
+
+
+def _parse_obstacles(obstacles_geojson: Sequence[dict[str, Any]]) -> list[Polygon | MultiPolygon]:
+    obstacles: list[Polygon | MultiPolygon] = []
+    for index, geojson in enumerate(obstacles_geojson):
+        if not isinstance(geojson, dict):
+            raise AccessPlanningError(f"Obstacle {index + 1} geometry is not valid GeoJSON.")
+        _validate_wgs84_coordinates(geojson.get("coordinates"))
+        try:
+            obstacle = shape(geojson)
+        except Exception as error:
+            raise AccessPlanningError(f"Obstacle {index + 1} geometry is not valid GeoJSON.") from error
+        if not isinstance(obstacle, (Polygon, MultiPolygon)) or obstacle.is_empty:
+            raise AccessPlanningError(f"Obstacle {index + 1} must be a non-empty Polygon or MultiPolygon.")
+        if not obstacle.is_valid:
+            raise AccessPlanningError(f"Obstacle {index + 1} geometry is not valid.")
+        obstacles.append(obstacle)
+    return obstacles
+
+
 def _exteriors(geometry: Polygon | MultiPolygon) -> list[LineString]:
     polygons = [geometry] if isinstance(geometry, Polygon) else list(geometry.geoms)
     return sorted((polygon.exterior for polygon in polygons), key=lambda ring: tuple(round(value, 9) for value in ring.bounds))
@@ -121,7 +163,13 @@ def _automatic_entries(metric_geometry: Polygon | MultiPolygon, count: int) -> l
     return entries
 
 
-def _candidate_from_route(entry: PointLL, routed: Any, config: AccessConfig) -> CandidateResult:
+def _candidate_from_route(
+    entry: PointLL,
+    routed: Any,
+    config: AccessConfig,
+    to_metric: Transformer,
+    metric_obstacles: Sequence[Polygon | MultiPolygon],
+) -> CandidateResult:
     points = tuple((float(latitude), float(longitude)) for latitude, longitude in routed.points)
     if len(points) < 2:
         raise AccessPlanningError("OSRM returned a route with fewer than two coordinates.")
@@ -133,6 +181,15 @@ def _candidate_from_route(entry: PointLL, routed: Any, config: AccessConfig) -> 
     remaining_separation_m = _distance_m(points[-1], entry)
     if remaining_separation_m > config.max_remaining_separation_m:
         raise AccessPlanningError("The network endpoint is too far from the parcel boundary.")
+    metric_route = LineString([to_metric.transform(longitude, latitude) for latitude, longitude in points])
+    if any(metric_route.intersects(obstacle) for obstacle in metric_obstacles):
+        raise ObstacleBlockedRouteError("The OSRM route intersects or touches an obstacle.")
+    metric_entry = Point(to_metric.transform(entry[1], entry[0]))
+    metric_endpoint = Point(to_metric.transform(points[-1][1], points[-1][0]))
+    separation_blocked = (
+        remaining_separation_m > 0
+        and any(LineString([metric_endpoint, metric_entry]).intersects(obstacle) for obstacle in metric_obstacles)
+    )
     return CandidateResult(
         entry=entry,
         network_endpoint=points[-1],
@@ -141,6 +198,7 @@ def _candidate_from_route(entry: PointLL, routed: Any, config: AccessConfig) -> 
         remaining_separation_m=remaining_separation_m,
         start_snap_m=start_snap_m,
         endpoint_snap_m=endpoint_snap_m,
+        remaining_separation_blocked_by_obstacles=separation_blocked,
     )
 
 
@@ -162,12 +220,18 @@ def plan_access(
     provider: AccessProvider,
     config: AccessConfig,
     requested_entry: PointLL | None = None,
+    obstacles_geojson: Sequence[dict[str, Any]] = (),
 ) -> AccessPlan:
     """Select a bounded, inspectable OSRM approach to a parcel exterior."""
     destination = _parse_geometry(destination_geojson)
     to_metric, to_wgs84 = _metric_transformers(destination)
     metric_destination = transform(to_metric.transform, destination)
+    metric_obstacles = [transform(to_metric.transform, obstacle) for obstacle in _parse_obstacles(obstacles_geojson)]
     interior_reference = _ll(transform(to_wgs84.transform, metric_destination.representative_point()))
+
+    metric_start = Point(to_metric.transform(start[1], start[0]))
+    if any(obstacle.intersects(metric_start) for obstacle in metric_obstacles):
+        raise AccessPlanningError("The start point is inside or touches an obstacle.")
 
     if requested_entry is not None:
         requested_metric = Point(to_metric.transform(requested_entry[1], requested_entry[0]))
@@ -175,14 +239,24 @@ def plan_access(
         closest = nearest_points(requested_metric, MultiLineString(exterior))[1]
         if requested_metric.distance(closest) > config.manual_point_max_offset_m:
             raise AccessPlanningError("The requested approach point is too far from the parcel boundary.")
+        if any(obstacle.intersects(closest) for obstacle in metric_obstacles):
+            raise AccessPlanningError("The requested approach entry is inside or touches an obstacle.")
         metric_entries = [closest]
     else:
         metric_entries = _automatic_entries(metric_destination, config.max_candidates)
+
+    metric_entries = [
+        entry for entry in metric_entries
+        if not any(obstacle.intersects(entry) for obstacle in metric_obstacles)
+    ]
+    if not metric_entries:
+        raise AccessPlanningError("No candidate parcel entries remain after obstacle checks.")
 
     entries = [_ll(transform(to_wgs84.transform, entry)) for entry in metric_entries]
     outcomes: list[CandidateResult] = []
     failures: list[str] = []
     provider_failures = 0
+    obstacle_blocked = 0
     deadline = time.monotonic() + config.total_timeout_s
 
     def route_entry(entry: PointLL) -> CandidateResult:
@@ -190,7 +264,7 @@ def plan_access(
             routed = provider.route([start, entry], profile=config.osrm_profile)
         except Exception as error:
             raise AccessProviderError(str(error)) from error
-        return _candidate_from_route(entry, routed, config)
+        return _candidate_from_route(entry, routed, config, to_metric, metric_obstacles)
 
     with ThreadPoolExecutor(max_workers=min(config.max_workers, len(entries))) as executor:
         futures = {executor.submit(route_entry, entry): entry for entry in entries}
@@ -201,6 +275,9 @@ def plan_access(
                 except AccessProviderError as error:
                     provider_failures += 1
                     failures.append(str(error))
+                except ObstacleBlockedRouteError as error:
+                    obstacle_blocked += 1
+                    failures.append(str(error))
                 except Exception as error:
                     failures.append(str(error))
         except TimeoutError:
@@ -210,6 +287,10 @@ def plan_access(
                 future.cancel()
 
     if not outcomes:
+        if obstacle_blocked:
+            raise AccessPlanningError(
+                f"All {obstacle_blocked} evaluated network route candidates are blocked by obstacles.",
+            )
         detail = " ".join(sorted(set(failures))) or "OSRM returned no usable routes."
         if provider_failures == len(entries):
             raise AccessProviderError(detail)
@@ -238,4 +319,9 @@ def plan_access(
         requested_entry=requested_entry,
         candidates_considered=len(entries),
         candidates_accepted=len(deduplicated),
+        candidates_blocked_by_obstacles=obstacle_blocked,
+        remaining_separation_blocked_by_obstacles=chosen.remaining_separation_blocked_by_obstacles,
+        separations_blocked_by_obstacles=sum(
+            candidate.remaining_separation_blocked_by_obstacles for candidate in deduplicated
+        ),
     )

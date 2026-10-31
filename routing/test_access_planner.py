@@ -86,6 +86,43 @@ class AccessPlannerTests(unittest.TestCase):
         self.assertEqual(plan.requested_entry, requested)
         self.assertAlmostEqual(plan.entry[1], -4.999, places=6)
 
+    def test_rejects_a_route_that_touches_an_obstacle(self):
+        obstacle = {
+            "type": "Polygon",
+            "coordinates": [[[-5.006, 42.005], [-5.004, 42.005], [-5.004, 42.007], [-5.006, 42.007], [-5.006, 42.005]]],
+        }
+        with self.assertRaisesRegex(AccessPlanningError, "blocked by obstacles"):
+            plan_access(
+                (42.01, -5.01), DESTINATION, Provider(lambda points: route_to(points[1])), CONFIG,
+                (42.001, -4.9988), [obstacle],
+            )
+
+    def test_reports_an_obstacle_crossing_the_remaining_separation(self):
+        obstacle = {
+            "type": "Polygon",
+            "coordinates": [[[-4.99908, 42.0009], [-4.99902, 42.0009], [-4.99902, 42.0011], [-4.99908, 42.0011], [-4.99908, 42.0009]]],
+        }
+
+        def callback(points):
+            entry = points[1]
+            endpoint = (entry[0], entry[1] - 0.0001)
+            return SimpleNamespace(
+                points=[points[0], (42.0005, -4.9992), endpoint],
+                snap_distances_m=[1.0, 1.0],
+            )
+
+        plan = plan_access(
+            (42.01, -5.01), DESTINATION, Provider(callback), CONFIG,
+            (42.001, -4.9988), [obstacle],
+        )
+        self.assertTrue(plan.remaining_separation_blocked_by_obstacles)
+        self.assertEqual(plan.separations_blocked_by_obstacles, 1)
+
+    def test_rejects_an_invalid_obstacle_before_calling_osrm(self):
+        invalid = {"type": "LineString", "coordinates": [[-5.0, 42.0], [-4.9, 42.1]]}
+        with self.assertRaisesRegex(AccessPlanningError, "Polygon"):
+            plan_access((42.01, -5.01), DESTINATION, Provider(lambda points: route_to(points[1])), CONFIG, obstacles_geojson=[invalid])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -30,6 +30,15 @@ result distinguishes the interior reference, the requested boundary entry, and
 the endpoint returned by OSRM. The line between the network endpoint and the
 parcel boundary is a remaining separation, not a planned or validated crossing.
 
+`POST /access-route` accepts an optional `obstacles` array of WGS84 GeoJSON
+`Polygon` or `MultiPolygon` geometries. Obstacles are validated before OSRM is
+called and evaluated in the same local UTM projection as the parcel. A route or
+candidate entry that crosses or touches an obstacle is rejected; the response
+also reports when the remaining network-endpoint-to-entry separation crosses or
+touches one. The service does not route around obstacles, add margins, or model
+vehicle width, turning radius, or clearance. If every evaluated route is
+blocked, it returns a `422` explaining that this does not prove no route exists.
+
 Defaults are 12 candidates (hard range 3--24), three concurrent requests, 8 s
 per OSRM request, 30 s total evaluation, 100 m maximum start snap, 50 m maximum
 network-to-boundary separation, and a 10 m separation competition tolerance.

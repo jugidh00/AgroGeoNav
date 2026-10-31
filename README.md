@@ -10,9 +10,9 @@ Aplicacion cartografica desarrollada con Vue 3, TypeScript, Vite y ArcGIS Maps S
 - Filtrado espacial de los recintos recuperados.
 - Enriquecimiento de atributos mediante el servicio `recinfoparc`.
 - Visualizacion tematica por uso SIGPAC, con popup y leyenda.
-- Creacion temporal de obstaculos manuales poligonales, con superficie en m² y eliminacion individual o total.
+- Creacion temporal de obstaculos manuales poligonales, con superficie en m² y eliminacion individual o total. Bloquean las rutas OSRM y las separaciones pendientes que los cruzan o tocan.
 
-Los obstáculos se mantienen solo durante la sesión actual del visor. En esta fase se muestran en el mapa, pero no alteran el cálculo de acceso OSRM ni la cobertura GeoZigZag, por lo que no se debe interpretar ninguna ruta como una ruta que los evita.
+Los obstáculos se mantienen solo durante la sesión actual del visor y se envían como una instantánea al calcular el acceso. No generan desvíos: se descartan las rutas OSRM que los cruzan o tocan y se avisa si la separación pendiente hasta el recinto está bloqueada. No afectan a la cobertura GeoZigZag. No se modelan ancho de vehículo, radio de giro ni holguras.
 
 ## Routing GeoZigZag
 

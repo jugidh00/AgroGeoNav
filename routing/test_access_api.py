@@ -30,6 +30,16 @@ class AccessApiTests(unittest.TestCase):
         payload = endpoint(AccessRequest(start={"longitude": -5.01, "latitude": 42.01}, destination=DESTINATION))
         kinds = {feature["properties"].get("kind") for feature in payload["features"]}
         self.assertTrue({"network-route", "interior-reference", "proposed-entry", "network-endpoint"}.issubset(kinds))
+        self.assertIn("remainingSeparationBlockedByObstacles", payload)
+        self.assertIn("candidatesBlockedByObstacles", payload)
+
+    def test_accepts_obstacles_in_request_contract(self):
+        request = AccessRequest(
+            start={"longitude": -5.01, "latitude": 42.01},
+            destination=DESTINATION,
+            obstacles=[{"type": "Polygon", "coordinates": [[[-5.02, 42.02], [-5.019, 42.02], [-5.019, 42.021], [-5.02, 42.021], [-5.02, 42.02]]]}],
+        )
+        self.assertEqual(len(request.obstacles), 1)
 
     def test_returns_clear_error_when_provider_has_no_route(self):
         class FailingProvider:

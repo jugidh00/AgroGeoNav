@@ -34,11 +34,13 @@ export const es = {
     routeDistance: 'Distancia por red: {distance} m.', remainingSeparation: 'Separación pendiente hasta el recinto: {distance} m.',
     physicalCheck: 'El ajuste a la red no confirma un paso físico ni valida la ruta para maquinaria.',
     noApproach: 'No se ha encontrado una aproximación de red aceptable al recinto.', providerUnavailable: 'El proveedor de rutas no está disponible.', calculationFailed: 'No se ha podido calcular el acceso.',
+    obstacleBlocked: 'Los obstáculos bloquean las aproximaciones de red evaluadas. Esto no descarta otras rutas posibles.',
+    remainingSeparationBlocked: 'La separación pendiente hasta el recinto cruza o toca un obstáculo.', recalculationNeeded: 'Los obstáculos han cambiado. Recalcula el acceso.',
   },
   obstacles: {
     title: 'Obstáculos', empty: 'No hay obstáculos manuales.', draw: 'Dibujar obstáculo', cancelDraw: 'Cancelar dibujo',
     instruction: 'Dibuja un rectángulo en el mapa para definir un obstáculo. Pulsa Escape para cancelar.', area: 'Superficie: {area} m²',
-    remove: 'Quitar obstáculo', clear: 'Quitar todos', limitation: 'Los obstáculos todavía no afectan al cálculo de acceso ni a la cobertura.',
+    remove: 'Quitar obstáculo', clear: 'Quitar todos', limitation: 'Los obstáculos bloquean rutas y separaciones que los crucen o toquen. No se modelan ancho de vehículo, radio de giro ni holguras.',
     errors: {
       empty: 'El obstáculo no contiene una geometría válida.', degenerate: 'El obstáculo debe tener una superficie válida y no degenerada.',
       selfIntersecting: 'El polígono del obstáculo no puede autointersectarse.', invalid: 'No se ha podido crear el obstáculo.',

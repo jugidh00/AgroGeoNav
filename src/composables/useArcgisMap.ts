@@ -58,6 +58,7 @@ export function useArcgisMap() {
     const accessRouteLoading = ref(false);
     const accessRouteErrorKey = ref<string | null>(null);
     const accessRouteError = computed(() => accessRouteErrorKey.value ? t(accessRouteErrorKey.value) : null);
+    const accessRouteNeedsRecalculation = ref(false);
     const manualObstacleDrawingEnabled = ref(false);
     const manualObstacleErrorKey = ref<string | null>(null);
     const manualObstacleError = computed(() => manualObstacleErrorKey.value ? t(manualObstacleErrorKey.value) : null);
@@ -73,9 +74,9 @@ export function useArcgisMap() {
     } = useMission();
     const {
         manualObstacles,
-        addManualObstacle,
-        removeManualObstacle,
-        clearManualObstacles,
+        addManualObstacle: addManualObstacleState,
+        removeManualObstacle: removeManualObstacleState,
+        clearManualObstacles: clearManualObstaclesState,
     } = useManualObstacles();
     let setMissionAreasOnMap: ((missionAreas: MissionArea[]) => void) | null = null;
     let setNdviLayersVisibleOnMap: ((visible: boolean) => void) | null = null;
@@ -413,6 +414,30 @@ export function useArcgisMap() {
         invalidateAccessRoute(false);
     }
 
+    function invalidateAccessForObstacleChange() {
+        if (accessRoute.value || accessRouteLoading.value || accessRouteErrorKey.value) {
+            accessRouteNeedsRecalculation.value = true;
+            invalidateAccessRoute(false);
+        }
+    }
+
+    function addManualObstacle(obstacle: ManualObstacle) {
+        addManualObstacleState(obstacle);
+        invalidateAccessForObstacleChange();
+    }
+
+    function removeManualObstacle(id: string) {
+        const obstacles = removeManualObstacleState(id);
+        invalidateAccessForObstacleChange();
+        return obstacles;
+    }
+
+    function clearManualObstacles() {
+        const obstacles = clearManualObstaclesState();
+        invalidateAccessForObstacleChange();
+        return obstacles;
+    }
+
     function invalidateAccessRoute(clearRequestedEntry: boolean) {
         accessRequestGate.invalidate();
         accessRoute.value = null;
@@ -431,14 +456,16 @@ export function useArcgisMap() {
         if (!accessStart.value || !accessDestination.value) return;
         invalidateAccessRoute(false);
         const request = accessRequestGate.begin();
+        const obstacles = [...manualObstacles.value];
         accessRouteLoading.value = true;
+        accessRouteNeedsRecalculation.value = false;
         try {
             const [start, destination, requestedEntry] = await Promise.all([
                 pointToAccessPosition(accessStart.value),
                 missionAreaToGeoJSON(accessDestination.value),
                 accessRequestedEntry.value ? pointToAccessPosition(accessRequestedEntry.value) : Promise.resolve(null),
             ]);
-            const route = await calculateAccessRoute(start, destination, requestedEntry, request.signal);
+            const route = await calculateAccessRoute(start, destination, requestedEntry, obstacles, request.signal);
             if (!accessRequestGate.isCurrent(request.id)) return;
             accessRoute.value = route;
             setAccessRouteOnMap?.(route);
@@ -447,7 +474,9 @@ export function useArcgisMap() {
             console.error('Access route calculation failed:', error);
             accessRouteErrorKey.value = error instanceof AccessRouteApiError && error.status === 503
                 ? 'access.providerUnavailable'
-                : error instanceof AccessRouteApiError ? 'access.noApproach' : 'access.calculationFailed';
+                : error instanceof AccessRouteApiError && /obstacle/i.test(error.message)
+                    ? 'access.obstacleBlocked'
+                    : error instanceof AccessRouteApiError ? 'access.noApproach' : 'access.calculationFailed';
         } finally {
             if (accessRequestGate.isCurrent(request.id)) {
                 accessRouteLoading.value = false;
@@ -480,6 +509,7 @@ export function useArcgisMap() {
         accessRoute,
         accessRouteLoading,
         accessRouteError,
+        accessRouteNeedsRecalculation,
         manualObstacles,
         manualObstacleDrawingEnabled,
         manualObstacleError,

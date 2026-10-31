@@ -15,6 +15,9 @@ const response = {
   startSnapM: 2,
   endpointSnapM: 3,
   requestedEntry: null,
+  candidatesBlockedByObstacles: 0,
+  remainingSeparationBlockedByObstacles: false,
+  separationsBlockedByObstacles: 0,
 };
 
 describe('parseAccessRoute', () => {

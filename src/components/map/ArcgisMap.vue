@@ -37,6 +37,7 @@ const {
   accessRoute,
   accessRouteLoading,
   accessRouteError,
+  accessRouteNeedsRecalculation,
   manualObstacles,
   manualObstacleDrawingEnabled,
   manualObstacleError,
@@ -177,7 +178,8 @@ onBeforeUnmount(() => {
       :access-entry-placement-enabled="accessEntryPlacementEnabled"
       :access-route="accessRoute"
       :access-route-loading="accessRouteLoading"
-       :access-route-error="accessRouteError"
+        :access-route-error="accessRouteError"
+        :access-route-needs-recalculation="accessRouteNeedsRecalculation"
        :manual-obstacles="manualObstacles"
        :manual-obstacle-drawing-enabled="manualObstacleDrawingEnabled"
        :manual-obstacle-error="manualObstacleError"
