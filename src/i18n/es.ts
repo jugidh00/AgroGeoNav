@@ -8,7 +8,7 @@ export const es = {
   mission: {
     title: 'Misión', expand: 'Desplegar misión', collapse: 'Plegar misión',
     selectedCount: '{count} recintos seleccionados',
-    empty: 'Todavía no hay zonas seleccionadas. Dibuja una zona en el mapa, consulta SIGPAC y añade un recinto a la misión.',
+    empty: 'Añade recintos SIGPAC a la misión desde el mapa.',
     waitForNdvi: 'Espera a que finalice el procesamiento NDVI', download: 'Descargar misión',
     downloadGeometry: 'Descargar geometría', clear: 'Limpiar misión', exportFailed: 'No se ha podido exportar la misión.',
     geometryExportFailed: 'No se ha podido exportar la geometría.', removeArea: 'Quitar recinto',
@@ -26,7 +26,9 @@ export const es = {
     remove: 'Quitar cobertura', statistics: 'Estadísticas de cobertura', waypointCount: 'Waypoints', distance: 'Distancia total', approximate: 'aproximada',
   },
   access: {
-    controls: 'Acceso a recinto', placeStart: 'Marcar inicio en el mapa', cancelStart: 'Cancelar marcado', clearStart: 'Quitar inicio',
+    controls: 'Rutas', subtitle: 'Planifica el acceso al recinto', startLabel: 'Inicio', destinationLabel: 'Destino',
+    routeCalculated: 'Ruta calculada', distanceLabel: 'Distancia', remainingSeparationLabel: 'Separación pendiente',
+    placeStart: 'Marcar inicio', cancelStart: 'Cancelar marcado', clearStart: 'Quitar inicio',
     clearDestination: 'Quitar destino', startSet: 'Punto de inicio marcado.', startMissing: 'Marca un punto de inicio en el mapa.',
     destinationSet: 'Destino: recinto {reference}.', destinationMissing: 'Elige un recinto de destino.',
     destinationHelp: 'Abre el popup de un recinto SIGPAC y usa «Elegir como destino de acceso».', chooseDestination: 'Elegir como destino de acceso',
@@ -41,7 +43,7 @@ export const es = {
     alternativesEvaluated: 'OSRM devolvió {count} alternativas; {blocked} quedaron bloqueadas por obstáculos. La búsqueda no es exhaustiva.',
   },
   obstacles: {
-    title: 'Obstáculos', empty: 'No hay obstáculos manuales.', draw: 'Dibujar obstáculo', cancelDraw: 'Cancelar dibujo',
+    title: 'Obstáculos', empty: 'No hay obstáculos manuales.', item: 'Obstáculo {count}', draw: 'Añadir obstáculo', cancelDraw: 'Cancelar dibujo',
     instruction: 'Dibuja un rectángulo en el mapa para definir un obstáculo. Pulsa Escape para cancelar.', area: 'Superficie: {area} m²',
     remove: 'Quitar obstáculo', clear: 'Quitar todos', limitation: 'Los obstáculos bloquean rutas y separaciones que los crucen o toquen. No se modelan ancho de vehículo, radio de giro ni holguras.',
     errors: {

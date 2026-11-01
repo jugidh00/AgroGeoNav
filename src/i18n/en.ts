@@ -8,7 +8,7 @@ export const en = {
   mission: {
     title: 'Mission', expand: 'Expand mission', collapse: 'Collapse mission',
     selectedCount: '{count} selected areas',
-    empty: 'There are no selected areas yet. Draw an area on the map, query SIGPAC, and add an enclosure to the mission.',
+    empty: 'Add SIGPAC enclosures to the mission from the map.',
     waitForNdvi: 'Wait for NDVI processing to finish', download: 'Download mission',
     downloadGeometry: 'Download geometry', clear: 'Clear mission', exportFailed: 'The mission could not be exported.',
     geometryExportFailed: 'The geometry could not be exported.', removeArea: 'Remove enclosure',
@@ -25,7 +25,9 @@ export const en = {
     remove: 'Remove coverage', statistics: 'Coverage statistics', waypointCount: 'Waypoints', distance: 'Total distance', approximate: 'approximate',
   },
   access: {
-    controls: 'Field access', placeStart: 'Place start on map', cancelStart: 'Cancel placement', clearStart: 'Clear start',
+    controls: 'Routes', subtitle: 'Plan access to the enclosure', startLabel: 'Start', destinationLabel: 'Destination',
+    routeCalculated: 'Route calculated', distanceLabel: 'Distance', remainingSeparationLabel: 'Remaining separation',
+    placeStart: 'Set start', cancelStart: 'Cancel placement', clearStart: 'Clear start',
     clearDestination: 'Clear destination', startSet: 'Start point set.', startMissing: 'Place a start point on the map.',
     destinationSet: 'Destination: enclosure {reference}.', destinationMissing: 'Choose a destination enclosure.',
     destinationHelp: 'Open a SIGPAC enclosure popup and choose “Select as access destination”.', chooseDestination: 'Select as access destination',
@@ -40,7 +42,7 @@ export const en = {
     alternativesEvaluated: 'OSRM returned {count} alternatives; {blocked} were blocked by obstacles. The search is not exhaustive.',
   },
   obstacles: {
-    title: 'Obstacles', empty: 'There are no manual obstacles.', draw: 'Draw obstacle', cancelDraw: 'Cancel drawing',
+    title: 'Obstacles', empty: 'There are no manual obstacles.', item: 'Obstacle {count}', draw: 'Add obstacle', cancelDraw: 'Cancel drawing',
     instruction: 'Draw a rectangle on the map to define an obstacle. Press Escape to cancel.', area: 'Area: {area} m²',
     remove: 'Remove obstacle', clear: 'Remove all', limitation: 'Obstacles block routes and separations that cross or touch them. Vehicle width, turning radius and clearances are not modelled.',
     errors: {
