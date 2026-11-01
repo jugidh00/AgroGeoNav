@@ -14,6 +14,7 @@ CONFIG = AccessConfig(
     request_timeout_s=1,
     total_timeout_s=2,
     max_candidates=4,
+    max_alternatives=2,
     max_workers=2,
     max_start_snap_m=100,
     max_remaining_separation_m=50,
@@ -35,6 +36,17 @@ class Provider:
 
     def route(self, points, profile="driving", route_key=None):
         return self.callback(points)
+
+
+class AlternativesProvider:
+    def __init__(self, callback):
+        self.callback = callback
+
+    def route(self, points, profile="driving", route_key=None):
+        return self.callback(points)[0]
+
+    def route_alternatives(self, points, profile="driving", route_key=None, alternatives=0):
+        return self.callback(points)[: alternatives + 1]
 
 
 def route_to(entry, endpoint=None, start_snap=1.0):
@@ -96,6 +108,32 @@ class AccessPlannerTests(unittest.TestCase):
                 (42.01, -5.01), DESTINATION, Provider(lambda points: route_to(points[1])), CONFIG,
                 (42.001, -4.9988), [obstacle],
             )
+
+    def test_selects_a_free_osrm_alternative_when_the_primary_route_is_blocked(self):
+        obstacle = {
+            "type": "Polygon",
+            "coordinates": [[[-5.006, 42.005], [-5.004, 42.005], [-5.004, 42.007], [-5.006, 42.007], [-5.006, 42.005]]],
+        }
+
+        def routes(points):
+            entry = points[1]
+            return [
+                SimpleNamespace(points=[points[0], entry], snap_distances_m=[1.0, 1.0]),
+                SimpleNamespace(
+                    points=[points[0], (42.009, -5.002), entry], snap_distances_m=[1.0, 1.0],
+                ),
+            ]
+
+        plan = plan_access(
+            (42.01, -5.01), DESTINATION, AlternativesProvider(routes), CONFIG,
+            (42.001, -4.9988), [obstacle],
+        )
+        self.assertEqual(plan.routes_considered, 2)
+        self.assertEqual(plan.alternatives_returned, 1)
+        self.assertEqual(plan.alternatives_blocked_by_obstacles, 0)
+        self.assertEqual(plan.alternatives_accepted, 1)
+        self.assertEqual(plan.candidates_blocked_by_obstacles, 1)
+        self.assertEqual(plan.route_points[1], (42.009, -5.002))
 
     def test_reports_an_obstacle_crossing_the_remaining_separation(self):
         obstacle = {

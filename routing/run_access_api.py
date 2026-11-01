@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import truststore
+import logging
 
 # The standalone application must honor the operating system trust store before
 # urllib creates its default TLS context.
 truststore.inject_into_ssl()
+logging.getLogger(__name__).info("Routing API TLS uses the native Windows trust store.")
 
 import uvicorn
 

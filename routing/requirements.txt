@@ -5,3 +5,5 @@ pyproj>=3.4,<4
 fastapi>=0.115,<1
 uvicorn>=0.30,<1
 truststore>=0.10,<1
+networkx>=3.4,<4
+osmnx>=2.0,<3

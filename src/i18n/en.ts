@@ -34,7 +34,10 @@ export const en = {
     physicalCheck: 'The network snap does not confirm a physical crossing or validate the route for agricultural machinery.',
     noApproach: 'No acceptable network approach to the field was found.', providerUnavailable: 'The routing provider is unavailable.', calculationFailed: 'The access route could not be calculated.',
     obstacleBlocked: 'Obstacles block the evaluated network approaches. This does not rule out other possible routes.',
+    localDataUnavailable: 'The local road network could not be obtained.', localLimitsExceeded: 'The local search exceeds its configured limits.', localDisconnected: 'No detour exists in the loaded local network after excluding the obstacles.',
+    sourceOsrm: 'Source: OSRM.', sourceLocalOsm: 'Source: local OpenStreetMap network. Visually review machine passability.',
     remainingSeparationBlocked: 'The remaining separation to the field crosses or touches an obstacle.', recalculationNeeded: 'Obstacles changed. Recalculate access.',
+    alternativesEvaluated: 'OSRM returned {count} alternatives; {blocked} were blocked by obstacles. The search is not exhaustive.',
   },
   obstacles: {
     title: 'Obstacles', empty: 'There are no manual obstacles.', draw: 'Draw obstacle', cancelDraw: 'Cancel drawing',

@@ -9,8 +9,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from .access_config import AccessConfig, load_access_config
-from .access_planner import AccessPlanningError, AccessProviderError, plan_access
+from .access_planner import AllNetworkRoutesBlockedError, AccessPlanningError, AccessProviderError, plan_access
 from .geozigzag_loader import DEFAULT_GEOZIGZAG_PATH, import_geozigzag
+from .local_osm_access import plan_local_osm_access
+from .local_road_graph import LocalRoadGraphDisconnectedError
+from .osm_road_cache import LocalRoadDataError, LocalRoadLimitError, OSMRoadGraphCache, RoadGraphLoader
 
 
 class Position(BaseModel):
@@ -30,13 +33,27 @@ def _point(point: tuple[float, float]) -> dict[str, Any]:
     return {"type": "Feature", "properties": {}, "geometry": {"type": "Point", "coordinates": [longitude, latitude]}}
 
 
-def create_app(config: AccessConfig | None = None, provider: Any | None = None) -> FastAPI:
+def create_app(
+    config: AccessConfig | None = None,
+    provider: Any | None = None,
+    local_loader: RoadGraphLoader | None = None,
+) -> FastAPI:
     settings = config or load_access_config()
     if provider is None:
         import_geozigzag(DEFAULT_GEOZIGZAG_PATH)
         from geozigzag.routing import OSRMClient  # noqa: PLC0415
 
         provider = OSRMClient(base_url=settings.osrm_base_url, timeout_s=settings.request_timeout_s)
+    if local_loader is None:
+        local_loader = OSMRoadGraphCache(
+            settings.local_osm_cache_dir,
+            settings.local_osm_max_edges,
+            settings.local_osm_cache_ttl_days,
+            settings.local_osm_timeout_s,
+            settings.local_osm_max_cache_bytes,
+            settings.local_osm_overpass_url,
+            settings.local_osm_max_retries,
+        )
 
     app = FastAPI(title="SIGPAC access routing API")
     app.add_middleware(
@@ -60,6 +77,31 @@ def create_app(config: AccessConfig | None = None, provider: Any | None = None) 
         )
         try:
             plan = plan_access(start, request.destination, provider, settings, requested, request.obstacles)
+        except AllNetworkRoutesBlockedError:
+            try:
+                plan = plan_local_osm_access(
+                    start,
+                    request.destination,
+                    settings,
+                    local_loader,
+                    requested,
+                    request.obstacles,
+                )
+            except LocalRoadDataError as error:
+                raise HTTPException(status_code=503, detail={
+                    "code": "local-network-data-unavailable",
+                    "message": str(error),
+                    "requestId": error.request_id,
+                    "provider": error.provider,
+                }) from error
+            except LocalRoadLimitError as error:
+                raise HTTPException(status_code=422, detail={
+                    "code": "local-network-limits-exceeded", "message": str(error),
+                }) from error
+            except LocalRoadGraphDisconnectedError as error:
+                raise HTTPException(status_code=422, detail={
+                    "code": "local-network-disconnected", "message": str(error),
+                }) from error
         except AccessProviderError as error:
             raise HTTPException(status_code=503, detail=str(error)) from error
         except AccessPlanningError as error:
@@ -102,8 +144,13 @@ def create_app(config: AccessConfig | None = None, provider: Any | None = None) 
             "candidatesBlockedByObstacles": plan.candidates_blocked_by_obstacles,
             "remainingSeparationBlockedByObstacles": plan.remaining_separation_blocked_by_obstacles,
             "separationsBlockedByObstacles": plan.separations_blocked_by_obstacles,
+            "routesConsidered": plan.routes_considered,
+            "alternativesReturned": plan.alternatives_returned,
+            "alternativesBlockedByObstacles": plan.alternatives_blocked_by_obstacles,
+            "alternativesAccepted": plan.alternatives_accepted,
             "profile": settings.osrm_profile,
-            "source": "osrm-live",
+            "source": plan.source,
+            "sourceDetails": plan.source_details,
         }
 
     return app

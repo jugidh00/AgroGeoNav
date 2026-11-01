@@ -18,6 +18,12 @@ const response = {
   candidatesBlockedByObstacles: 0,
   remainingSeparationBlockedByObstacles: false,
   separationsBlockedByObstacles: 0,
+  routesConsidered: 1,
+  alternativesReturned: 0,
+  alternativesBlockedByObstacles: 0,
+  alternativesAccepted: 0,
+  source: 'local-osm-graph',
+  sourceDetails: { blockedEdges: 2 },
 };
 
 describe('parseAccessRoute', () => {
@@ -26,9 +32,26 @@ describe('parseAccessRoute', () => {
     expect(route.proposedEntry).toEqual([-4.999, 42.001]);
     expect(route.networkEndpoint).toEqual([-4.9991, 42.001]);
     expect(route.remainingSeparationM).toBe(8);
+    expect(route.source).toBe('local-osm-graph');
   });
 
   it('rejects a response without a network route', () => {
     expect(() => parseAccessRoute({ ...response, features: response.features.slice(1) })).toThrow(AccessRouteApiError);
+  });
+
+  it('accepts a response from the access service before alternative diagnostics existed', () => {
+    const { routesConsidered, alternativesReturned, alternativesBlockedByObstacles, alternativesAccepted } = parseAccessRoute({
+      ...response,
+      routesConsidered: undefined,
+      alternativesReturned: undefined,
+      alternativesBlockedByObstacles: undefined,
+      alternativesAccepted: undefined,
+    });
+    expect({ routesConsidered, alternativesReturned, alternativesBlockedByObstacles, alternativesAccepted }).toEqual({
+      routesConsidered: 0,
+      alternativesReturned: 0,
+      alternativesBlockedByObstacles: 0,
+      alternativesAccepted: 0,
+    });
   });
 });

@@ -25,10 +25,16 @@ export interface AccessRoute {
   candidatesBlockedByObstacles: number;
   remainingSeparationBlockedByObstacles: boolean;
   separationsBlockedByObstacles: number;
+  routesConsidered: number;
+  alternativesReturned: number;
+  alternativesBlockedByObstacles: number;
+  alternativesAccepted: number;
+  source: string;
+  sourceDetails: Record<string, unknown> | null;
 }
 
 export class AccessRouteApiError extends Error {
-  constructor(message: string, readonly status?: number) {
+  constructor(message: string, readonly status?: number, readonly code?: string) {
     super(message);
   }
 }
@@ -69,6 +75,7 @@ export function parseAccessRoute(value: unknown): AccessRoute {
     if (typeof value !== 'number' || !Number.isFinite(value)) throw new AccessRouteApiError(`Invalid ${name}.`);
     return value;
   };
+  const optionalNumeric = (name: string): number => response[name] === undefined ? 0 : numeric(name);
   const boolean = (name: string): boolean => {
     if (typeof response[name] !== 'boolean') throw new AccessRouteApiError(`Invalid ${name}.`);
     return response[name] as boolean;
@@ -89,6 +96,14 @@ export function parseAccessRoute(value: unknown): AccessRoute {
     candidatesBlockedByObstacles: numeric('candidatesBlockedByObstacles'),
     remainingSeparationBlockedByObstacles: boolean('remainingSeparationBlockedByObstacles'),
     separationsBlockedByObstacles: numeric('separationsBlockedByObstacles'),
+    routesConsidered: optionalNumeric('routesConsidered'),
+    alternativesReturned: optionalNumeric('alternativesReturned'),
+    alternativesBlockedByObstacles: optionalNumeric('alternativesBlockedByObstacles'),
+    alternativesAccepted: optionalNumeric('alternativesAccepted'),
+    source: typeof response.source === 'string' ? response.source : 'osrm-live',
+    sourceDetails: response.sourceDetails && typeof response.sourceDetails === 'object'
+      ? response.sourceDetails as Record<string, unknown>
+      : null,
   };
 }
 
@@ -133,10 +148,13 @@ export async function calculateAccessRoute(
     throw new AccessRouteApiError('The access routing service returned invalid JSON.');
   }
   if (!response.ok) {
-    const detail = payload && typeof payload === 'object' && typeof (payload as { detail?: unknown }).detail === 'string'
-      ? (payload as { detail: string }).detail
-      : `Access routing service returned HTTP ${response.status}.`;
-    throw new AccessRouteApiError(detail, response.status);
+    const detail = payload && typeof payload === 'object' ? (payload as { detail?: unknown }).detail : undefined;
+    const message = detail && typeof detail === 'object' && typeof (detail as { message?: unknown }).message === 'string'
+      ? (detail as { message: string }).message
+      : typeof detail === 'string' ? detail : `Access routing service returned HTTP ${response.status}.`;
+    const code = detail && typeof detail === 'object' && typeof (detail as { code?: unknown }).code === 'string'
+      ? (detail as { code: string }).code : undefined;
+    throw new AccessRouteApiError(message, response.status, code);
   }
   return parseAccessRoute(payload);
 }

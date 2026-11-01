@@ -29,8 +29,21 @@ class ObstacleBlockedRouteError(AccessPlanningError):
     """Raised when an OSRM route intersects or touches a known obstacle."""
 
 
+class AllNetworkRoutesBlockedError(AccessPlanningError):
+    """Raised when OSRM returned routes but all of them intersect obstacles."""
+
+
 class AccessProvider(Protocol):
     def route(self, points: Sequence[PointLL], profile: str = "driving", route_key: str | None = None) -> Any:
+        ...
+
+    def route_alternatives(
+        self,
+        points: Sequence[PointLL],
+        profile: str = "driving",
+        route_key: str | None = None,
+        alternatives: int = 0,
+    ) -> Sequence[Any]:
         ...
 
 
@@ -44,6 +57,7 @@ class CandidateResult:
     start_snap_m: float
     endpoint_snap_m: float
     remaining_separation_blocked_by_obstacles: bool
+    is_alternative: bool
 
 
 @dataclass(frozen=True)
@@ -62,6 +76,21 @@ class AccessPlan:
     candidates_blocked_by_obstacles: int
     remaining_separation_blocked_by_obstacles: bool
     separations_blocked_by_obstacles: int
+    routes_considered: int
+    alternatives_returned: int
+    alternatives_blocked_by_obstacles: int
+    alternatives_accepted: int
+    source: str = "osrm-live"
+    source_details: dict[str, Any] | None = None
+
+
+@dataclass(frozen=True)
+class RouteEvaluation:
+    candidates: tuple[CandidateResult, ...]
+    routes_considered: int
+    routes_blocked_by_obstacles: int
+    alternatives_returned: int
+    alternatives_blocked_by_obstacles: int
 
 
 def _ll(point: Point) -> PointLL:
@@ -169,6 +198,7 @@ def _candidate_from_route(
     config: AccessConfig,
     to_metric: Transformer,
     metric_obstacles: Sequence[Polygon | MultiPolygon],
+    is_alternative: bool = False,
 ) -> CandidateResult:
     points = tuple((float(latitude), float(longitude)) for latitude, longitude in routed.points)
     if len(points) < 2:
@@ -199,6 +229,7 @@ def _candidate_from_route(
         start_snap_m=start_snap_m,
         endpoint_snap_m=endpoint_snap_m,
         remaining_separation_blocked_by_obstacles=separation_blocked,
+        is_alternative=is_alternative,
     )
 
 
@@ -257,26 +288,53 @@ def plan_access(
     failures: list[str] = []
     provider_failures = 0
     obstacle_blocked = 0
+    routes_considered = 0
+    alternatives_returned = 0
+    alternatives_blocked = 0
     deadline = time.monotonic() + config.total_timeout_s
 
-    def route_entry(entry: PointLL) -> CandidateResult:
+    def route_entry(entry: PointLL) -> RouteEvaluation:
         try:
-            routed = provider.route([start, entry], profile=config.osrm_profile)
+            route_alternatives = getattr(provider, "route_alternatives", None)
+            routed_paths = route_alternatives(
+                [start, entry], profile=config.osrm_profile, alternatives=config.max_alternatives,
+            ) if callable(route_alternatives) else [provider.route([start, entry], profile=config.osrm_profile)]
         except Exception as error:
             raise AccessProviderError(str(error)) from error
-        return _candidate_from_route(entry, routed, config, to_metric, metric_obstacles)
+        candidates: list[CandidateResult] = []
+        blocked = 0
+        alternative_blocked = 0
+        for index, routed in enumerate(routed_paths):
+            try:
+                candidates.append(_candidate_from_route(
+                    entry, routed, config, to_metric, metric_obstacles, is_alternative=index > 0,
+                ))
+            except ObstacleBlockedRouteError:
+                blocked += 1
+                alternative_blocked += index > 0
+            except AccessPlanningError:
+                continue
+        return RouteEvaluation(
+            candidates=tuple(candidates),
+            routes_considered=len(routed_paths),
+            routes_blocked_by_obstacles=blocked,
+            alternatives_returned=max(0, len(routed_paths) - 1),
+            alternatives_blocked_by_obstacles=alternative_blocked,
+        )
 
     with ThreadPoolExecutor(max_workers=min(config.max_workers, len(entries))) as executor:
         futures = {executor.submit(route_entry, entry): entry for entry in entries}
         try:
             for future in as_completed(futures, timeout=max(0.01, deadline - time.monotonic())):
                 try:
-                    outcomes.append(future.result())
+                    evaluation = future.result()
+                    outcomes.extend(evaluation.candidates)
+                    routes_considered += evaluation.routes_considered
+                    obstacle_blocked += evaluation.routes_blocked_by_obstacles
+                    alternatives_returned += evaluation.alternatives_returned
+                    alternatives_blocked += evaluation.alternatives_blocked_by_obstacles
                 except AccessProviderError as error:
                     provider_failures += 1
-                    failures.append(str(error))
-                except ObstacleBlockedRouteError as error:
-                    obstacle_blocked += 1
                     failures.append(str(error))
                 except Exception as error:
                     failures.append(str(error))
@@ -288,8 +346,8 @@ def plan_access(
 
     if not outcomes:
         if obstacle_blocked:
-            raise AccessPlanningError(
-                f"All {obstacle_blocked} evaluated network route candidates are blocked by obstacles.",
+            raise AllNetworkRoutesBlockedError(
+                f"All {obstacle_blocked} evaluated network routes, including alternatives, are blocked by obstacles.",
             )
         detail = " ".join(sorted(set(failures))) or "OSRM returned no usable routes."
         if provider_failures == len(entries):
@@ -324,4 +382,8 @@ def plan_access(
         separations_blocked_by_obstacles=sum(
             candidate.remaining_separation_blocked_by_obstacles for candidate in deduplicated
         ),
+        routes_considered=routes_considered,
+        alternatives_returned=alternatives_returned,
+        alternatives_blocked_by_obstacles=alternatives_blocked,
+        alternatives_accepted=sum(candidate.is_alternative for candidate in deduplicated),
     )

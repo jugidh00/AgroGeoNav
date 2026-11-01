@@ -35,7 +35,10 @@ export const es = {
     physicalCheck: 'El ajuste a la red no confirma un paso físico ni valida la ruta para maquinaria.',
     noApproach: 'No se ha encontrado una aproximación de red aceptable al recinto.', providerUnavailable: 'El proveedor de rutas no está disponible.', calculationFailed: 'No se ha podido calcular el acceso.',
     obstacleBlocked: 'Los obstáculos bloquean las aproximaciones de red evaluadas. Esto no descarta otras rutas posibles.',
+    localDataUnavailable: 'No se ha podido obtener la red local de caminos.', localLimitsExceeded: 'La búsqueda local excede los límites configurados.', localDisconnected: 'No existe un desvío en la red local cargada tras excluir los obstáculos.',
+    sourceOsrm: 'Procedencia: OSRM.', sourceLocalOsm: 'Procedencia: red local de OpenStreetMap. Revisa visualmente la transitabilidad para maquinaria.',
     remainingSeparationBlocked: 'La separación pendiente hasta el recinto cruza o toca un obstáculo.', recalculationNeeded: 'Los obstáculos han cambiado. Recalcula el acceso.',
+    alternativesEvaluated: 'OSRM devolvió {count} alternativas; {blocked} quedaron bloqueadas por obstáculos. La búsqueda no es exhaustiva.',
   },
   obstacles: {
     title: 'Obstáculos', empty: 'No hay obstáculos manuales.', draw: 'Dibujar obstáculo', cancelDraw: 'Cancelar dibujo',

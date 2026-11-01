@@ -42,6 +42,10 @@ blocked, it returns a `422` explaining that this does not prove no route exists.
 Defaults are 12 candidates (hard range 3--24), three concurrent requests, 8 s
 per OSRM request, 30 s total evaluation, 100 m maximum start snap, 50 m maximum
 network-to-boundary separation, and a 10 m separation competition tolerance.
+For each entry, OSRM is also asked for up to two alternatives by default
+(`ACCESS_OSRM_ALTERNATIVES`, range 0--4). Every returned route is checked against
+the obstacles before ranking. OSRM may return fewer alternatives or none, so this
+is a bounded exploration and not a complete road-graph search.
 All are configurable with the `ACCESS_*` environment variables declared in
 `access_config.py`. Candidates snapping within 5 m of the same network endpoint
 are deduplicated. The shortest route is chosen only among candidates within the
@@ -49,6 +53,86 @@ configured tolerance of the smallest remaining separation, deterministically.
 
 OSRM snapping does not prove a physical, legal, or machine-passable entrance.
 The service does not create a straight-line or terrain-A* fallback.
+
+## Local road graph foundation
+
+`local_road_graph.py` provides the offline, directed graph primitive for a future
+local OSM road source. It accepts an already loaded `networkx.MultiDiGraph` whose
+edge geometries and obstacle polygons use the same metric CRS. Dijkstra removes
+every edge that crosses or touches an obstacle, preserves one-way direction, and
+never turns a geometric crossing into a junction. A negative result is limited to
+the supplied graph and reports the number of excluded edges; it does not claim
+that no route exists outside its loaded extent.
+
+This foundation does not download OSM, cache road data, snap arbitrary points to
+edges, model vehicle dimensions, or apply OSM turn-restriction relations. Those
+steps must be added before it becomes an access-routing provider. The initial
+tests use a complete synthetic graph and require no network access.
+
+## Obstacle detours on a local OSM graph
+
+When every OSRM route returned for an access candidate crosses or touches an
+obstacle, the service loads a bounded local OpenStreetMap graph and retries the
+same entry candidates with Dijkstra. It never treats terrain without a road edge
+as passable. OSRM remains the first provider, so OSM is not downloaded when an
+already validated OSRM route is available.
+
+The local source is OpenStreetMap via Overpass and OSMnx. Graphs are directed
+`networkx.MultiDiGraph` objects, obtained without topology simplification and
+stored as GraphML with JSON metadata below `routing/cache/osm` by default. Cache
+metadata includes the WGS84 bbox, download timestamp, policy version and OSM
+attribution. The cache is reused only when it fully covers the requested extent,
+uses the same policy and has not expired. OSM data is copyright OpenStreetMap
+contributors and available under the Open Database License (ODbL); see
+https://www.openstreetmap.org/copyright.
+
+The default local bounds are a 1 km UTM buffer between the start and parcel
+entries, 10 km maximum direct start-to-entry distance, 36 km2 maximum extent,
+45 s OSM request timeout, 50,000 directed edges, 30-day cache lifetime and
+500 MiB cache size. They are configurable through `ACCESS_LOCAL_OSM_*` in
+`access_config.py`. A failed request, an exceeded bound, and an OSM graph with no
+free connection return distinct API error codes. A "no route" result means only
+that no route was found in the loaded bounded graph after exclusion; it does not
+prove a route does not exist elsewhere.
+
+The service logs every OSM download failure with a request ID, traceback,
+provider URL, requested bbox, query filter, timeout and any HTTP status/response
+that the provider returned. The browser receives the request ID with a 503 but
+not the provider response body. `ACCESS_LOCAL_OSM_OVERPASS_URL` can select a
+different HTTPS Overpass endpoint. The OSMnx `/status` preflight is disabled
+because it can time out independently of the query on some networks; downloads
+remain serialized by the local lock and cached. TLS verification remains enabled
+through `truststore` and the native Windows certificate store.
+
+Transient Overpass `429`, `502`, `503`, `504` and read-timeout failures retry
+with bounded exponential backoff (`ACCESS_LOCAL_OSM_MAX_RETRIES`, default 2).
+Provider saturation is still reported as a 503 with the diagnostic request ID
+after retries are exhausted; it is never treated as an empty road graph.
+
+The initial road policy admits `primary`, `secondary`, `tertiary`,
+`unclassified`, `residential`, `service` and `track`, while excluding roads
+tagged `access=no`, `access=private`, `vehicle=no` or `motor_vehicle=no`.
+`destination`, `permissive`, `agricultural` and `forestry` are not treated as a
+guaranteed right of access. The graph preserves OSM direction and joins roads
+only at actual OSM nodes: a crossing line, bridge, tunnel or different layer is
+not made into a junction. Turn-restriction relations, vehicle width, height,
+weight, surface suitability and legal access verification are not yet modelled.
+
+Each obstacle is projected into the same local UTM CRS as the graph. Any edge
+whose complete geometry crosses or touches an obstacle is removed before the
+search. The start and parcel entry snap only onto eligible free road edges within
+the existing 100 m and 50 m limits. A snap divides an existing edge at its
+projection; it never adds a straight connector. The route starts at the snapped
+road point, while the endpoint-to-parcel-boundary line remains the separate,
+unvalidated pending separation shown dashed in the map. The full reconstructed
+route geometry is validated against every obstacle again before publication.
+
+The real-data smoke check on 2026-10-31 loaded the WGS84 bbox
+`(-5.580, 42.592, -5.574, 42.598)` in Leon from Overpass: 399 nodes and 506
+directed edges were returned, then the same request was served from GraphML cache.
+This checks acquisition, GraphML persistence and cache reuse only. It does not
+replace visual review of road classification, bridge/tunnel topology, private
+access, obstacles or machine passability for a mission.
 
 This directory validates the external GeoZigZag dependency, adapts exported `field.geojson` geometries, and can generate, validate and export coverage for one selected parcel; it does not read `mission.json` or connect to the ArcGIS interface, Sentinel, DEM, ROS 2, or Gazebo.
 

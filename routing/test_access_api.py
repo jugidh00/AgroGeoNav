@@ -11,7 +11,7 @@ from routing.access_config import AccessConfig
 
 CONFIG = AccessConfig(
     port=8001, osrm_base_url="https://example.test", osrm_profile="driving", request_timeout_s=1,
-    total_timeout_s=2, max_candidates=4, max_workers=2, max_start_snap_m=100,
+    total_timeout_s=2, max_candidates=4, max_alternatives=2, max_workers=2, max_start_snap_m=100,
     max_remaining_separation_m=50, separation_competition_m=10, manual_point_max_offset_m=250,
     dedupe_distance_m=5, cors_origins=("http://localhost:5173",),
 )
@@ -32,6 +32,7 @@ class AccessApiTests(unittest.TestCase):
         self.assertTrue({"network-route", "interior-reference", "proposed-entry", "network-endpoint"}.issubset(kinds))
         self.assertIn("remainingSeparationBlockedByObstacles", payload)
         self.assertIn("candidatesBlockedByObstacles", payload)
+        self.assertEqual(payload["alternativesReturned"], 0)
 
     def test_accepts_obstacles_in_request_contract(self):
         request = AccessRequest(

@@ -472,11 +472,18 @@ export function useArcgisMap() {
         } catch (error) {
             if (!accessRequestGate.isCurrent(request.id) || request.signal.aborted) return;
             console.error('Access route calculation failed:', error);
-            accessRouteErrorKey.value = error instanceof AccessRouteApiError && error.status === 503
-                ? 'access.providerUnavailable'
-                : error instanceof AccessRouteApiError && /obstacle/i.test(error.message)
-                    ? 'access.obstacleBlocked'
-                    : error instanceof AccessRouteApiError ? 'access.noApproach' : 'access.calculationFailed';
+            const localErrorKeys: Record<string, string> = {
+                'local-network-data-unavailable': 'access.localDataUnavailable',
+                'local-network-limits-exceeded': 'access.localLimitsExceeded',
+                'local-network-disconnected': 'access.localDisconnected',
+            };
+            accessRouteErrorKey.value = error instanceof AccessRouteApiError && error.code
+                ? localErrorKeys[error.code] ?? 'access.noApproach'
+                : error instanceof AccessRouteApiError && error.status === 503
+                    ? 'access.providerUnavailable'
+                    : error instanceof AccessRouteApiError && /obstacle/i.test(error.message)
+                        ? 'access.obstacleBlocked'
+                        : error instanceof AccessRouteApiError ? 'access.noApproach' : 'access.calculationFailed';
         } finally {
             if (accessRequestGate.isCurrent(request.id)) {
                 accessRouteLoading.value = false;

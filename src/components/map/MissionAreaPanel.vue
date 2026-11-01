@@ -220,8 +220,10 @@ function toggleManualObstacleDrawing() {
           <p v-if="accessRouteLoading" role="status">{{ t('access.calculating') }}</p>
            <p v-if="accessRouteError" class="mission-area-panel__export-error" role="alert">{{ accessRouteError }}</p>
            <p v-if="accessRouteNeedsRecalculation" class="mission-area-panel__access-help" role="status">{{ t('access.recalculationNeeded') }}</p>
-          <p v-if="accessRoute" class="mission-area-panel__access-result">{{ t('access.routeDistance', { distance: formatNumber(accessRoute.routeDistanceM, 1) }) }}</p>
-           <p v-if="accessRoute" class="mission-area-panel__access-result">{{ t('access.remainingSeparation', { distance: formatNumber(accessRoute.remainingSeparationM, 1) }) }}</p>
+           <p v-if="accessRoute" class="mission-area-panel__access-result">{{ t('access.routeDistance', { distance: formatNumber(accessRoute.routeDistanceM, 1) }) }}</p>
+            <p v-if="accessRoute" class="mission-area-panel__access-result">{{ t('access.remainingSeparation', { distance: formatNumber(accessRoute.remainingSeparationM, 1) }) }}</p>
+            <p v-if="accessRoute" class="mission-area-panel__access-help">{{ accessRoute.source === 'local-osm-graph' ? t('access.sourceLocalOsm') : t('access.sourceOsrm') }}</p>
+           <p v-if="accessRoute && accessRoute.alternativesReturned > 0" class="mission-area-panel__access-help">{{ t('access.alternativesEvaluated', { count: formatNumber(accessRoute.alternativesReturned), blocked: formatNumber(accessRoute.alternativesBlockedByObstacles) }) }}</p>
            <p v-if="accessRoute?.remainingSeparationBlockedByObstacles" class="mission-area-panel__export-error">{{ t('access.remainingSeparationBlocked') }}</p>
           <p v-if="accessRoute" class="mission-area-panel__access-help">{{ t('access.physicalCheck') }}</p>
           <div class="mission-area-panel__coverage-actions">
