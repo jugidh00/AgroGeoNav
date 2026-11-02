@@ -14,6 +14,7 @@ import { missionAreaToGeoJSON } from '../services/arcgis/missionAreaToGeoJSON';
 import {
     AccessRouteApiError,
     calculateAccessRoute,
+    calculateCoverageConnection,
     pointToAccessPosition,
     type AccessRoute,
 } from '../services/routes/accessRouteApi';
@@ -59,6 +60,10 @@ export function useArcgisMap() {
     const accessRouteErrorKey = ref<string | null>(null);
     const accessRouteError = computed(() => accessRouteErrorKey.value ? t(accessRouteErrorKey.value) : null);
     const accessRouteNeedsRecalculation = ref(false);
+    const coverageConnection = shallowRef<{ coordinates: [number, number][]; distanceM: number; exteriorPending: boolean } | null>(null);
+    const coverageConnectionLoading = ref(false);
+    const coverageConnectionErrorKey = ref<string | null>(null);
+    const coverageConnectionError = computed(() => coverageConnectionErrorKey.value ? t(coverageConnectionErrorKey.value) : null);
     const manualObstacleDrawingEnabled = ref(false);
     const manualObstacleErrorKey = ref<string | null>(null);
     const manualObstacleError = computed(() => manualObstacleErrorKey.value ? t(manualObstacleErrorKey.value) : null);
@@ -90,10 +95,12 @@ export function useArcgisMap() {
     let setAccessRequestedEntryOnMap: ((entry: Point | null) => void) | null = null;
     let setAccessEntryPlacementEnabledOnMap: ((enabled: boolean) => void) | null = null;
     let setAccessRouteOnMap: ((route: AccessRoute | null) => void) | null = null;
+    let setCoverageLinkOnMap: ((coordinates: [number, number][] | null) => void) | null = null;
     let setManualObstaclesOnMap: ((obstacles: ManualObstacle[]) => void) | null = null;
     let setManualObstacleDrawingEnabledOnMap: ((enabled: boolean) => void) | null = null;
     let disposeMap: (() => void) | null = null;
     let routeLoadRequestId = 0;
+    let coverageConnectionRequestId = 0;
     const accessRequestGate = createAccessRequestGate();
 
     watch(selectedMissionAreas, (missionAreas) => {
@@ -184,6 +191,7 @@ export function useArcgisMap() {
             setAccessRequestedEntryOnMap = result.setAccessRequestedEntry;
             setAccessEntryPlacementEnabledOnMap = result.setAccessEntryPlacementEnabled;
             setAccessRouteOnMap = result.setAccessRoute;
+            setCoverageLinkOnMap = result.setCoverageLink;
             setManualObstaclesOnMap = result.setManualObstacles;
             setManualObstacleDrawingEnabledOnMap = result.setManualObstacleDrawingEnabled;
             disposeMap = result.dispose;
@@ -193,6 +201,7 @@ export function useArcgisMap() {
             setAccessDestinationOnMap(accessDestination.value);
             setAccessRequestedEntryOnMap(accessRequestedEntry.value);
             setAccessRouteOnMap(accessRoute.value);
+            setCoverageLinkOnMap(coverageConnection.value?.coordinates ?? null);
             setManualObstaclesOnMap(manualObstacles.value);
 
             await view.value.when();
@@ -229,6 +238,7 @@ export function useArcgisMap() {
         setAccessRequestedEntryOnMap = null;
         setAccessEntryPlacementEnabledOnMap = null;
         setAccessRouteOnMap = null;
+        setCoverageLinkOnMap = null;
         setManualObstaclesOnMap = null;
         setManualObstacleDrawingEnabledOnMap = null;
         disposeMap = null;
@@ -298,6 +308,7 @@ export function useArcgisMap() {
 
             routeFileName.value = file.name;
             loadedRoute.value = route;
+            invalidateCoverageConnection();
             routeContainmentStatus.value = route.containment?.status ?? 'legacy';
             routeHasWorkingPolygon.value = Boolean(route.workingPolygon);
             routeVisible.value = true;
@@ -356,6 +367,7 @@ export function useArcgisMap() {
         routeVisible.value = true;
         routeWaypointsVisible.value = true;
         routeWorkingPolygonVisible.value = true;
+        invalidateCoverageConnection();
     }
 
     function setAccessStartPlacementEnabled(enabled: boolean) {
@@ -444,6 +456,7 @@ export function useArcgisMap() {
         accessRouteLoading.value = false;
         accessRouteErrorKey.value = null;
         setAccessRouteOnMap?.(null);
+        invalidateCoverageConnection();
         if (clearRequestedEntry) {
             accessRequestedEntry.value = null;
             accessEntryPlacementEnabled.value = false;
@@ -492,6 +505,44 @@ export function useArcgisMap() {
         }
     }
 
+    function invalidateCoverageConnection() {
+        coverageConnectionRequestId += 1;
+        coverageConnection.value = null;
+        coverageConnectionLoading.value = false;
+        coverageConnectionErrorKey.value = null;
+        setCoverageLinkOnMap?.(null);
+    }
+
+    async function connectCoverage() {
+        const route = loadedRoute.value;
+        const access = accessRoute.value;
+        const destination = accessDestination.value;
+        if (!route || !access || !destination) {
+            coverageConnectionErrorKey.value = 'connection.missingData';
+            return;
+        }
+        if (!route.coverageSource) {
+            coverageConnectionErrorKey.value = 'connection.missingSource';
+            return;
+        }
+        const requestId = ++coverageConnectionRequestId;
+        coverageConnectionLoading.value = true;
+        coverageConnectionErrorKey.value = null;
+        try {
+            const destinationGeometry = await missionAreaToGeoJSON(destination);
+            const result = await calculateCoverageConnection(destinationGeometry, route.coverageSource.geometry, access.proposedEntry, route.waypoints[0], destination.id, route.coverageSource.missionAreaId);
+            if (requestId !== coverageConnectionRequestId) return;
+            coverageConnection.value = { ...result, exteriorPending: true };
+            setCoverageLinkOnMap?.(result.coordinates);
+        } catch (connectionError) {
+            if (requestId !== coverageConnectionRequestId) return;
+            console.error('Coverage connection failed:', connectionError);
+            coverageConnectionErrorKey.value = connectionError instanceof AccessRouteApiError && connectionError.code === 'coverage-field-mismatch' ? 'connection.fieldMismatch' : 'connection.noPath';
+        } finally {
+            if (requestId === coverageConnectionRequestId) coverageConnectionLoading.value = false;
+        }
+    }
+
     return {
         mapContainer,
         map,
@@ -517,6 +568,9 @@ export function useArcgisMap() {
         accessRouteLoading,
         accessRouteError,
         accessRouteNeedsRecalculation,
+        coverageConnection,
+        coverageConnectionLoading,
+        coverageConnectionError,
         manualObstacles,
         manualObstacleDrawingEnabled,
         manualObstacleError,
@@ -540,6 +594,7 @@ export function useArcgisMap() {
         setAccessEntryPlacementEnabled,
         clearAccessRequestedEntry,
         calculateAccess,
+        connectCoverage,
         removeAccessRoute,
         setManualObstacleDrawingEnabled,
         removeManualObstacle,

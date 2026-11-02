@@ -44,6 +44,17 @@ export function createAccessGapLayer(): GraphicsLayer {
   return new GraphicsLayer({ id: 'access-gap-layer', title: 'Separación pendiente hasta el recinto', listMode: 'hide' });
 }
 
+export function createCoverageLinkLayer(): GraphicsLayer {
+  return new GraphicsLayer({ id: 'coverage-link-layer', title: 'Enlace interior a cobertura', listMode: 'hide' });
+}
+
+export function updateCoverageLinkGraphic(layer: GraphicsLayer, coordinates: [number, number][] | null): void {
+  layer.removeAll();
+  if (coordinates && coordinates.length >= 2) {
+    layer.add(new Graphic({ geometry: new Polyline({ paths: [coordinates], spatialReference: WGS84 }), symbol: new SimpleLineSymbol({ color: '#7c3aed', width: 3 }), popupTemplate: null }));
+  }
+}
+
 export function createAccessMarkersLayer(): GraphicsLayer {
   return new GraphicsLayer({ id: 'access-markers-layer', title: 'Puntos de aproximación', listMode: 'hide' });
 }

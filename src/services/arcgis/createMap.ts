@@ -39,6 +39,7 @@ import {
 import {
     createAccessDestinationLayer,
     createAccessGapLayer,
+    createCoverageLinkLayer,
     createAccessMarkersLayer,
     createAccessRequestedEntryLayer,
     createAccessRouteLayer,
@@ -47,6 +48,7 @@ import {
     updateAccessRequestedEntryGraphic,
     updateAccessRouteGraphics,
     updateAccessStartGraphic,
+    updateCoverageLinkGraphic,
 } from './createAccessLayers';
 import { filterSigpacFeaturesBySelection } from './filterSigpacFeaturesBySelection';
 import { projectSelectionGeometry } from './projectSelectionGeometry';
@@ -103,6 +105,7 @@ export async function createMap(
     const accessDestinationLayer = createAccessDestinationLayer();
     const accessRouteLayer = createAccessRouteLayer();
     const accessGapLayer = createAccessGapLayer();
+    const coverageLinkLayer = createCoverageLinkLayer();
     const accessMarkersLayer = createAccessMarkersLayer();
     const accessRequestedEntryLayer = createAccessRequestedEntryLayer();
     const ndviLayersByMissionAreaId = new globalThis.Map<string, NdviLayerEntry>();
@@ -150,6 +153,10 @@ export async function createMap(
 
     function setAccessRoute(route: AccessRoute | null) {
         updateAccessRouteGraphics(accessRouteLayer, accessGapLayer, accessMarkersLayer, route);
+    }
+
+    function setCoverageLink(coordinates: [number, number][] | null) {
+        updateCoverageLinkGraphic(coverageLinkLayer, coordinates);
     }
 
     function setRouteVisible(visible: boolean) {
@@ -381,7 +388,7 @@ export async function createMap(
     
     const map = new Map({
         basemap: basemapResult.basemap ?? undefined,
-        layers: [recintosLayer, missionAreaLayer, manualObstacleLayer, accessDestinationLayer, accessGapLayer, accessRouteLayer, accessMarkersLayer, accessRequestedEntryLayer, workingPolygonLayer, routeLayer, outsideRouteSegmentsLayer, waypointLayer, accessStartLayer, areaSelectionLayer],
+        layers: [recintosLayer, missionAreaLayer, manualObstacleLayer, accessDestinationLayer, accessGapLayer, accessRouteLayer, accessMarkersLayer, accessRequestedEntryLayer, coverageLinkLayer, workingPolygonLayer, routeLayer, outsideRouteSegmentsLayer, waypointLayer, accessStartLayer, areaSelectionLayer],
     });
 
     const view = new MapView({
@@ -490,6 +497,7 @@ export async function createMap(
         sigpacRequestGate.invalidate();
         updateRouteGraphics(routeLayer, workingPolygonLayer, outsideRouteSegmentsLayer, waypointLayer, null);
         updateAccessRouteGraphics(accessRouteLayer, accessGapLayer, accessMarkersLayer, null);
+        updateCoverageLinkGraphic(coverageLinkLayer, null);
         view.ui.remove(drawingSketch.element);
         drawingSketch.dispose();
         accessStartHandle.remove();
@@ -519,6 +527,7 @@ export async function createMap(
         setAccessRequestedEntry,
         setAccessEntryPlacementEnabled,
         setAccessRoute,
+        setCoverageLink,
         setManualObstacleDrawingEnabled,
         dispose,
     };

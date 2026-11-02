@@ -4,6 +4,7 @@ import * as projectOperator from '@arcgis/core/geometry/operators/projectOperato
 
 import type { GeoJSONPolygon } from '../arcgis/missionAreaToGeoJSON';
 import type { ManualObstacle } from '../../types/ManualObstacle';
+import type { Wgs84Position } from './parseGeoZigZagRouteGeoJSON';
 
 const ACCESS_ROUTING_BASE_URL = import.meta.env.VITE_ACCESS_ROUTING_BASE_URL ?? 'http://127.0.0.1:8001';
 
@@ -38,6 +39,8 @@ export class AccessRouteApiError extends Error {
     super(message);
   }
 }
+
+export interface CoverageConnection { coordinates: Wgs84Position[]; distanceM: number; }
 
 function parsePosition(value: unknown, label: string): [number, number] {
   if (!Array.isArray(value) || value.length !== 2 || !value.every((coordinate) => typeof coordinate === 'number' && Number.isFinite(coordinate))) {
@@ -157,4 +160,26 @@ export async function calculateAccessRoute(
     throw new AccessRouteApiError(message, response.status, code);
   }
   return parseAccessRoute(payload);
+}
+
+export async function calculateCoverageConnection(
+  destination: GeoJSONPolygon,
+  coverageSource: GeoJSONPolygon,
+  entry: Wgs84Position,
+  firstWaypoint: Wgs84Position,
+  destinationId?: string,
+  coverageMissionAreaId?: string,
+  signal?: AbortSignal,
+): Promise<CoverageConnection> {
+  const response = await fetch(`${ACCESS_ROUTING_BASE_URL}/coverage-connection`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ destination, coverageSource, entry: { longitude: entry[0], latitude: entry[1] }, firstWaypoint: { longitude: firstWaypoint[0], latitude: firstWaypoint[1] }, destinationId, coverageMissionAreaId }), signal,
+  });
+  const payload = await response.json().catch(() => undefined) as Record<string, unknown> | undefined;
+  if (!response.ok) {
+    const detail = payload?.detail as { message?: unknown; code?: unknown } | undefined;
+    throw new AccessRouteApiError(typeof detail?.message === 'string' ? detail.message : 'Coverage connection failed.', response.status, typeof detail?.code === 'string' ? detail.code : undefined);
+  }
+  if (!payload || !Array.isArray(payload.coordinates) || typeof payload.distanceM !== 'number' || !Number.isFinite(payload.distanceM)) throw new AccessRouteApiError('Invalid coverage connection response.');
+  return { coordinates: payload.coordinates.map((position, index) => parsePosition(position, `coverage connector ${index}`)), distanceM: payload.distanceM };
 }

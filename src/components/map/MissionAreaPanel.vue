@@ -31,6 +31,9 @@ const props = defineProps<{
   accessRouteLoading: boolean;
   accessRouteError: string | null;
   accessRouteNeedsRecalculation: boolean;
+  coverageConnection: { distanceM: number; exteriorPending: boolean } | null;
+  coverageConnectionLoading: boolean;
+  coverageConnectionError: string | null;
   manualObstacles: ManualObstacle[];
   manualObstacleDrawingEnabled: boolean;
   manualObstacleError: string | null;
@@ -44,6 +47,7 @@ const emit = defineEmits<{
   updateAccessEntryPlacementEnabled: [enabled: boolean]; clearAccessRequestedEntry: []; calculateAccess: [];
   removeAccessRoute: []; updateManualObstacleDrawingEnabled: [enabled: boolean]; removeManualObstacle: [id: string];
   clearManualObstacles: [];
+  connectCoverage: [];
 }>();
 
 const isOpen = ref(false);
@@ -52,6 +56,7 @@ const hasLoadingNdvi = computed(() => props.missionAreas.some((area) => area.ndv
 const isDownloadDisabled = computed(() => props.missionAreas.length === 0 || hasLoadingNdvi.value);
 const downloadBlockedMessage = computed(() => hasLoadingNdvi.value ? t('mission.waitForNdvi') : undefined);
 const canCalculateAccess = computed(() => props.accessStartSet && Boolean(props.accessDestination) && !props.accessRouteLoading);
+const canConnectCoverage = computed(() => Boolean(props.accessRoute) && Boolean(props.routeFileName) && !props.coverageConnectionLoading && !props.accessRouteNeedsRecalculation);
 
 function openRoutePicker() { routeInput.value?.click(); }
 function formatNumber(value: number, maximumFractionDigits = 0) {
@@ -122,10 +127,11 @@ function toggleManualObstacleDrawing() { emit('updateManualObstacleDrawingEnable
             <div class="mission-area-panel__route-stop"><span class="mission-area-panel__stop-icon mission-area-panel__stop-icon--destination"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 21V4m0 1h11l-2 4 2 4H6" /></svg></span><div><strong>{{ t('access.destinationLabel') }}</strong><p>{{ accessDestination ? t('access.destinationSet', { reference: accessDestination.recinto ?? accessDestination.sigpacReference }) : t('access.destinationMissing') }}</p></div></div>
           </div>
           <p class="mission-area-panel__route-help">{{ t('access.destinationHelp') }}</p>
-          <div class="mission-area-panel__route-actions">
+           <div class="mission-area-panel__route-actions">
             <button class="panel-button panel-button--secondary" type="button" :aria-pressed="accessStartPlacementEnabled" @click="toggleAccessStartPlacement"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21s6-5.1 6-11a6 6 0 1 0-12 0c0 5.9 6 11 6 11Z" /><circle cx="12" cy="10" r="2" /></svg>{{ accessStartPlacementEnabled ? t('access.cancelStart') : t('access.placeStart') }}</button>
             <button class="panel-button panel-button--primary" type="button" :disabled="!canCalculateAccess" @click="emit('calculateAccess')"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17h5l3-10 3 10h5M4 7h4m8 0h4" /></svg>{{ accessRouteLoading ? t('access.calculating') : t('access.calculate') }}</button>
-            <button class="panel-button panel-button--secondary" type="button" :disabled="!canCalculateAccess" :aria-pressed="accessEntryPlacementEnabled" @click="toggleAccessEntryPlacement"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h10M4 17h16M16 4v6m-8 4v6" /></svg>{{ accessEntryPlacementEnabled ? t('access.cancelEntry') : t('access.correctEntry') }}</button>
+             <button class="panel-button panel-button--secondary" type="button" :disabled="!canCalculateAccess" :aria-pressed="accessEntryPlacementEnabled" @click="toggleAccessEntryPlacement"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h10M4 17h16M16 4v6m-8 4v6" /></svg>{{ accessEntryPlacementEnabled ? t('access.cancelEntry') : t('access.correctEntry') }}</button>
+             <button class="panel-button panel-button--primary" type="button" :disabled="!canConnectCoverage" @click="emit('connectCoverage')">{{ coverageConnectionLoading ? t('connection.connecting') : t('connection.connect') }}</button>
           </div>
           <div class="mission-area-panel__route-clear-actions" v-if="accessStartSet || accessDestination || accessRequestedEntrySet || accessRoute"><button v-if="accessStartSet" type="button" @click="emit('clearAccessStart')">{{ t('access.clearStart') }}</button><button v-if="accessDestination" type="button" @click="emit('clearAccessDestination')">{{ t('access.clearDestination') }}</button><button v-if="accessRequestedEntrySet" type="button" @click="emit('clearAccessRequestedEntry')">{{ t('access.clearCorrection') }}</button><button v-if="accessRoute" type="button" @click="emit('removeAccessRoute')">{{ t('access.removeRoute') }}</button></div>
           <p v-if="accessRouteError" class="panel-alert" role="alert">{{ accessRouteError }}</p>
@@ -141,7 +147,9 @@ function toggleManualObstacleDrawing() { emit('updateManualObstacleDrawingEnable
           </div>
 
           <div v-if="accessRoute && !accessRouteNeedsRecalculation" class="mission-area-panel__route-summary"><div class="mission-area-panel__summary-heading"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17h5l3-10 3 10h5" /></svg><strong>{{ t('access.routeCalculated') }}</strong></div><div class="mission-area-panel__summary-values"><div><strong>{{ formatNumber(accessRoute.routeDistanceM, 1) }} m</strong><span>{{ t('access.distanceLabel') }}</span></div><div><strong>{{ formatNumber(accessRoute.remainingSeparationM, 1) }} m</strong><span>{{ t('access.remainingSeparationLabel') }}</span></div></div></div>
-          <template v-if="accessRoute && !accessRouteNeedsRecalculation"><p class="mission-area-panel__route-note">{{ accessRoute.source === 'local-osm-graph' ? t('access.sourceLocalOsm') : t('access.sourceOsrm') }}</p><p v-if="accessRoute.alternativesReturned > 0" class="mission-area-panel__route-note">{{ t('access.alternativesEvaluated', { count: formatNumber(accessRoute.alternativesReturned), blocked: formatNumber(accessRoute.alternativesBlockedByObstacles) }) }}</p><p v-if="accessRoute.remainingSeparationBlockedByObstacles" class="panel-alert">{{ t('access.remainingSeparationBlocked') }}</p><p class="mission-area-panel__route-note">{{ t('access.physicalCheck') }}</p></template>
+           <template v-if="accessRoute && !accessRouteNeedsRecalculation"><p class="mission-area-panel__route-note">{{ accessRoute.source === 'local-osm-graph' ? t('access.sourceLocalOsm') : t('access.sourceOsrm') }}</p><p v-if="accessRoute.alternativesReturned > 0" class="mission-area-panel__route-note">{{ t('access.alternativesEvaluated', { count: formatNumber(accessRoute.alternativesReturned), blocked: formatNumber(accessRoute.alternativesBlockedByObstacles) }) }}</p><p v-if="accessRoute.remainingSeparationBlockedByObstacles" class="panel-alert">{{ t('access.remainingSeparationBlocked') }}</p><p class="mission-area-panel__route-note">{{ t('access.physicalCheck') }}</p></template>
+           <p v-if="coverageConnectionError" class="panel-alert">{{ coverageConnectionError }}</p>
+           <template v-if="coverageConnection"><p class="panel-status">{{ t('connection.interiorValid', { distance: formatNumber(coverageConnection.distanceM, 1) }) }}</p><p v-if="accessRoute?.remainingSeparationBlockedByObstacles" class="panel-alert">{{ t('connection.exteriorBlocked') }}</p><p v-else class="panel-status panel-status--warning">{{ t('connection.exteriorPending', { distance: accessRoute ? formatNumber(accessRoute.remainingSeparationM, 1) : '0' }) }}</p><p class="mission-area-panel__route-note">{{ t('connection.limitation') }}</p></template>
         </section>
 
         <section class="mission-area-panel__mission-actions" :aria-label="t('mission.title')"><p v-if="downloadBlockedMessage" id="mission-download-help" class="panel-status">{{ downloadBlockedMessage }}</p><p v-if="exportError" class="panel-alert" role="alert">{{ exportError }}</p><button class="panel-button panel-button--primary panel-button--wide" type="button" :disabled="isDownloadDisabled" :title="downloadBlockedMessage" :aria-describedby="downloadBlockedMessage ? 'mission-download-help' : undefined" @click="emit('download')"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14" /></svg>{{ t('mission.download') }}</button><div><button class="panel-button panel-button--secondary" type="button" :disabled="missionAreas.length === 0" @click="emit('downloadGeometry')"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h5" /></svg>{{ t('mission.downloadGeometry') }}</button><button class="panel-button panel-button--danger" type="button" :disabled="missionAreas.length === 0" @click="emit('clear')"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16m-10 4v6m4-6v6M9 7l1-2h4l1 2m-9 0 1 13h10l1-13" /></svg>{{ t('mission.clear') }}</button></div></section>

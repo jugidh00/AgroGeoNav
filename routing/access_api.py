@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from .access_config import AccessConfig, load_access_config
 from .access_planner import AllNetworkRoutesBlockedError, AccessPlanningError, AccessProviderError, plan_access
+from .coverage_connection import CoverageConnectionError, connect_coverage
 from .geozigzag_loader import DEFAULT_GEOZIGZAG_PATH, import_geozigzag
 from .local_osm_access import plan_local_osm_access
 from .local_road_graph import LocalRoadGraphDisconnectedError
@@ -26,6 +27,15 @@ class AccessRequest(BaseModel):
     destination: dict[str, Any]
     requestedEntry: Position | None = None
     obstacles: list[dict[str, Any]] = Field(default_factory=list, max_length=100)
+
+
+class CoverageConnectionRequest(BaseModel):
+    destination: dict[str, Any]
+    coverageSource: dict[str, Any]
+    entry: Position
+    firstWaypoint: Position
+    destinationId: str | None = None
+    coverageMissionAreaId: str | None = None
 
 
 def _point(point: tuple[float, float]) -> dict[str, Any]:
@@ -152,6 +162,21 @@ def create_app(
             "source": plan.source,
             "sourceDetails": plan.source_details,
         }
+
+    @app.post("/coverage-connection")
+    def coverage_connection(request: CoverageConnectionRequest) -> dict[str, Any]:
+        if request.coverageMissionAreaId is not None and request.destinationId is not None and request.coverageMissionAreaId != request.destinationId:
+            raise HTTPException(status_code=422, detail={"code": "coverage-field-mismatch", "message": "The loaded coverage identifier does not match the access destination."})
+        try:
+            coordinates, distance_m = connect_coverage(
+                request.destination,
+                request.coverageSource,
+                (request.entry.longitude, request.entry.latitude),
+                (request.firstWaypoint.longitude, request.firstWaypoint.latitude),
+            )
+        except CoverageConnectionError as error:
+            raise HTTPException(status_code=422, detail={"code": "coverage-connection-invalid", "message": str(error)}) from error
+        return {"coordinates": coordinates, "distanceM": distance_m}
 
     return app
 

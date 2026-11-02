@@ -7,7 +7,10 @@ export interface GeoZigZagRoute {
   statistics: RouteStatistics;
   containment?: RouteContainment;
   workingPolygon?: Wgs84Position[];
+  coverageSource?: { missionAreaId?: string; geometry: GeoJSONPolygon };
 }
+
+export interface GeoJSONPolygon { type: 'Polygon'; coordinates: Wgs84Position[][]; }
 
 export interface RouteWaypointOrientation {
   index: number;
@@ -112,6 +115,23 @@ function parseWorkingPolygon(features: UnknownRecord[]): Wgs84Position[] | undef
     throw new Error('El polígono interior de trabajo debe estar cerrado.');
   }
   return ring;
+}
+
+function parseCoverageSource(properties: UnknownRecord): GeoZigZagRoute['coverageSource'] {
+  const value = properties.coverage_source;
+  if (value === undefined) return undefined;
+  if (!isRecord(value) || !isRecord(value.geometry) || value.geometry.type !== 'Polygon' || !Array.isArray(value.geometry.coordinates)) {
+    throw new Error('Los metadatos de origen de la cobertura no son válidos.');
+  }
+  const coordinates = value.geometry.coordinates.map((ring, ringIndex) => {
+    if (!Array.isArray(ring)) throw new Error('Los anillos de origen de la cobertura no son válidos.');
+    const parsed = ring.map((position, index) => parsePosition(position, `La posición ${index} del anillo ${ringIndex} de origen`));
+    if (parsed.length < 4 || !positionsMatch(parsed[0], parsed[parsed.length - 1])) throw new Error('Los anillos de origen de la cobertura deben estar cerrados.');
+    return parsed;
+  });
+  if (coordinates.length === 0) throw new Error('La geometría de origen de la cobertura está vacía.');
+  if (value.mission_area_id !== undefined && typeof value.mission_area_id !== 'string') throw new Error('El identificador de origen de la cobertura no es válido.');
+  return { geometry: { type: 'Polygon', coordinates }, ...(typeof value.mission_area_id === 'string' ? { missionAreaId: value.mission_area_id } : {}) };
 }
 
 function parseFeatureCollection(value: unknown): UnknownRecord[] {
@@ -283,9 +303,10 @@ export function parseGeoZigZagRouteGeoJSON(value: unknown): GeoZigZagRoute {
   const containment = parseContainment(properties, coordinates.length - 1);
   const workingPolygon = parseWorkingPolygon(features);
   const statistics = parseStatistics(properties, coordinates);
+  const coverageSource = parseCoverageSource(properties);
   const waypointOrientations = orientations.every((orientation) => orientation !== undefined)
     ? orientations as RouteWaypointOrientation[]
     : undefined;
 
-  return { coordinates, waypoints, statistics, ...(waypointOrientations ? { waypointOrientations } : {}), ...(containment ? { containment } : {}), ...(workingPolygon ? { workingPolygon } : {}) };
+  return { coordinates, waypoints, statistics, ...(waypointOrientations ? { waypointOrientations } : {}), ...(containment ? { containment } : {}), ...(workingPolygon ? { workingPolygon } : {}), ...(coverageSource ? { coverageSource } : {}) };
 }

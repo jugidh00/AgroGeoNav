@@ -41,6 +41,12 @@ export const en = {
     remainingSeparationBlocked: 'The remaining separation to the field crosses or touches an obstacle.', recalculationNeeded: 'Obstacles changed. Recalculate access.',
     alternativesEvaluated: 'OSRM returned {count} alternatives; {blocked} were blocked by obstacles. The search is not exhaustive.',
   },
+  connection: {
+    connect: 'Connect coverage', connecting: 'Connecting coverage...', missingData: 'Load coverage and calculate access before connecting.',
+    missingSource: 'This coverage does not include its source field, so its destination cannot be confirmed.', fieldMismatch: 'The loaded coverage belongs to a different enclosure.',
+    noPath: 'No contained path from the field entry to the first coverage waypoint could be validated.', interiorValid: 'Interior link validated geometrically: {distance} m.',
+    exteriorPending: 'Exterior approach remains proposed and pending physical verification: {distance} m.', exteriorBlocked: 'The exterior approach is blocked by a manual obstacle and is not connected.', limitation: 'Geometric containment does not establish physical passability, vehicle width, turning radius or clearance.',
+  },
   obstacles: {
     title: 'Obstacles', empty: 'There are no manual obstacles.', item: 'Obstacle {count}', draw: 'Add obstacle', cancelDraw: 'Cancel drawing',
     instruction: 'Draw a rectangle on the map to define an obstacle. Press Escape to cancel.', area: 'Area: {area} m²',

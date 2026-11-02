@@ -38,6 +38,9 @@ const {
   accessRouteLoading,
   accessRouteError,
   accessRouteNeedsRecalculation,
+  coverageConnection,
+  coverageConnectionLoading,
+  coverageConnectionError,
   manualObstacles,
   manualObstacleDrawingEnabled,
   manualObstacleError,
@@ -59,6 +62,7 @@ const {
   setAccessEntryPlacementEnabled,
   clearAccessRequestedEntry,
   calculateAccess,
+  connectCoverage,
   removeAccessRoute,
   setManualObstacleDrawingEnabled,
   removeManualObstacle,
@@ -179,7 +183,10 @@ onBeforeUnmount(() => {
       :access-route="accessRoute"
       :access-route-loading="accessRouteLoading"
         :access-route-error="accessRouteError"
-        :access-route-needs-recalculation="accessRouteNeedsRecalculation"
+       :access-route-needs-recalculation="accessRouteNeedsRecalculation"
+       :coverage-connection="coverageConnection"
+       :coverage-connection-loading="coverageConnectionLoading"
+       :coverage-connection-error="coverageConnectionError"
        :manual-obstacles="manualObstacles"
        :manual-obstacle-drawing-enabled="manualObstacleDrawingEnabled"
        :manual-obstacle-error="manualObstacleError"
@@ -197,7 +204,8 @@ onBeforeUnmount(() => {
       @clear-access-destination="clearAccessDestination"
       @update-access-entry-placement-enabled="setAccessEntryPlacementEnabled"
       @clear-access-requested-entry="clearAccessRequestedEntry"
-      @calculate-access="calculateAccess"
+        @calculate-access="calculateAccess"
+        @connect-coverage="connectCoverage"
        @remove-access-route="removeAccessRoute"
        @update-manual-obstacle-drawing-enabled="setManualObstacleDrawingEnabled"
        @remove-manual-obstacle="removeManualObstacle"

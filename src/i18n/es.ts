@@ -42,6 +42,12 @@ export const es = {
     remainingSeparationBlocked: 'La separación pendiente hasta el recinto cruza o toca un obstáculo.', recalculationNeeded: 'Los obstáculos han cambiado. Recalcula el acceso.',
     alternativesEvaluated: 'OSRM devolvió {count} alternativas; {blocked} quedaron bloqueadas por obstáculos. La búsqueda no es exhaustiva.',
   },
+  connection: {
+    connect: 'Conectar con cobertura', connecting: 'Conectando cobertura...', missingData: 'Carga una cobertura y calcula el acceso antes de conectar.',
+    missingSource: 'Esta cobertura no incluye su recinto de origen, por lo que no se puede confirmar el destino.', fieldMismatch: 'La cobertura cargada pertenece a otro recinto.',
+    noPath: 'No se ha podido validar un camino contenido entre la entrada y el primer waypoint de cobertura.', interiorValid: 'Enlace interior validado geométricamente: {distance} m.',
+    exteriorPending: 'La aproximación exterior sigue propuesta y pendiente de comprobación física: {distance} m.', exteriorBlocked: 'La aproximación exterior está bloqueada por un obstáculo manual y no queda conectada.', limitation: 'La contención geométrica no acredita transitabilidad física, ancho de vehículo, radio de giro ni holgura.',
+  },
   obstacles: {
     title: 'Obstáculos', empty: 'No hay obstáculos manuales.', item: 'Obstáculo {count}', draw: 'Añadir obstáculo', cancelDraw: 'Cancelar dibujo',
     instruction: 'Dibuja un rectángulo en el mapa para definir un obstáculo. Pulsa Escape para cancelar.', area: 'Superficie: {area} m²',
