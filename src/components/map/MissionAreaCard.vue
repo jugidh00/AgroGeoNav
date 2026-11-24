@@ -53,14 +53,17 @@ function formatResolution(resolution: [number, number]) {
 <template>
   <article class="mission-area-card">
     <header class="mission-area-card__header">
-      <div>
-        <h3>{{ t('mission.area', { reference: props.missionArea.recinto ?? props.missionArea.sigpacReference }) }}</h3>
-        <p class="mission-area-card__use">{{ props.missionArea.useDescription ?? props.missionArea.use ?? t('mission.unavailableUse') }}</p>
-        <p v-if="formatSurface(props.missionArea.surface) || formatSlope(props.missionArea.slope) || formatAltitude(props.missionArea.altitude)" class="mission-area-card__metrics">
-          <span v-if="formatSurface(props.missionArea.surface)">{{ formatSurface(props.missionArea.surface) }}</span>
-          <span v-if="formatSlope(props.missionArea.slope)">{{ formatSlope(props.missionArea.slope) }}</span>
-          <span v-if="formatAltitude(props.missionArea.altitude)">{{ formatAltitude(props.missionArea.altitude) }}</span>
-        </p>
+      <div class="mission-area-card__identity">
+        <span class="mission-area-card__area-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 6-2 8 4-2 11-8 3-4-7Z" /><path d="m11 3-2 11 8 4" /></svg></span>
+        <div>
+          <h3>{{ t('mission.area', { reference: props.missionArea.recinto ?? props.missionArea.sigpacReference }) }}</h3>
+          <p class="mission-area-card__use">{{ props.missionArea.useDescription ?? props.missionArea.use ?? t('mission.unavailableUse') }}</p>
+          <p v-if="formatSurface(props.missionArea.surface) || formatSlope(props.missionArea.slope) || formatAltitude(props.missionArea.altitude)" class="mission-area-card__metrics">
+            <span v-if="formatSurface(props.missionArea.surface)">{{ formatSurface(props.missionArea.surface) }}</span>
+            <span v-if="formatSlope(props.missionArea.slope)">{{ formatSlope(props.missionArea.slope) }}</span>
+            <span v-if="formatAltitude(props.missionArea.altitude)">{{ formatAltitude(props.missionArea.altitude) }}</span>
+          </p>
+        </div>
       </div>
       <button
         class="mission-area-card__remove"
@@ -135,11 +138,14 @@ function formatResolution(resolution: [number, number]) {
 </template>
 
 <style scoped>
-.mission-area-card { padding: .875rem; background: rgb(255 255 255 / 88%); border: 1px solid var(--app-border); border-radius: var(--app-radius-sm); }
+.mission-area-card { padding: .75rem; background: #fff; border: 1px solid var(--app-border); border-radius: 12px; box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
 .mission-area-card__header { display: flex; justify-content: space-between; gap: .75rem; }
+.mission-area-card__identity { display: flex; gap: .55rem; min-width: 0; }
+.mission-area-card__area-icon { display: grid; flex: 0 0 auto; place-items: center; width: 1.85rem; height: 1.85rem; color: var(--app-selection); background: #dbeafe; border-radius: 8px; }
+.mission-area-card__area-icon svg { width: 1rem; fill: none; stroke: currentcolor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 h3, p { margin: 0; }
-h3 { color: var(--app-text); font-size: .78rem; font-weight: 800; letter-spacing: .06em; line-height: 1.35; text-transform: uppercase; }
-.mission-area-card__use { margin-top: .22rem; color: var(--app-text); font-size: .88rem; font-weight: 600; line-height: 1.35; }
+h3 { color: var(--app-text); font-size: .76rem; font-weight: 750; letter-spacing: .04em; line-height: 1.35; text-transform: uppercase; }
+.mission-area-card__use { margin-top: .12rem; color: var(--app-text); font-size: .82rem; font-weight: 600; line-height: 1.35; }
 .mission-area-card__metrics { display: flex; flex-wrap: wrap; gap: .1rem .4rem; margin-top: .32rem; color: var(--app-text-muted); font-size: .76rem; line-height: 1.4; }
 .mission-area-card__metrics span:not(:last-child)::after { margin-left: .4rem; color: var(--app-border); content: '·'; }
 .mission-area-card__remove { display: grid; flex: 0 0 auto; place-items: center; width: 2rem; height: 2rem; padding: 0; color: var(--app-text-muted); background: transparent; border: 1px solid transparent; border-radius: var(--app-radius-sm); cursor: pointer; }

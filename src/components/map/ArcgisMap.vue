@@ -29,6 +29,21 @@ const {
   routeWaypointsVisible,
   routeWorkingPolygonVisible,
   routeStatistics,
+  accessStart,
+  accessDestination,
+  accessStartPlacementEnabled,
+  accessRequestedEntry,
+  accessEntryPlacementEnabled,
+  accessRoute,
+  accessRouteLoading,
+  accessRouteError,
+  accessRouteNeedsRecalculation,
+  coverageConnection,
+  coverageConnectionLoading,
+  coverageConnectionError,
+  manualObstacles,
+  manualObstacleDrawingEnabled,
+  manualObstacleError,
   initialize,
   destroy,
   removeMissionAreaFromMap,
@@ -41,6 +56,17 @@ const {
   setRouteWaypointsVisible,
   setRouteWorkingPolygonVisible,
   removeRoute,
+  setAccessStartPlacementEnabled,
+  clearAccessStart,
+  clearAccessDestination,
+  setAccessEntryPlacementEnabled,
+  clearAccessRequestedEntry,
+  calculateAccess,
+  connectCoverage,
+  removeAccessRoute,
+  setManualObstacleDrawingEnabled,
+  removeManualObstacle,
+  clearManualObstacles,
 } = useArcgisMap();
 
 const ndviControlContainer = ref<HTMLDivElement | null>(null);
@@ -149,6 +175,21 @@ onBeforeUnmount(() => {
       :route-waypoints-visible="routeWaypointsVisible"
       :route-working-polygon-visible="routeWorkingPolygonVisible"
       :route-statistics="routeStatistics"
+      :access-start-set="Boolean(accessStart)"
+      :access-destination="accessDestination"
+      :access-start-placement-enabled="accessStartPlacementEnabled"
+      :access-requested-entry-set="Boolean(accessRequestedEntry)"
+      :access-entry-placement-enabled="accessEntryPlacementEnabled"
+      :access-route="accessRoute"
+      :access-route-loading="accessRouteLoading"
+        :access-route-error="accessRouteError"
+       :access-route-needs-recalculation="accessRouteNeedsRecalculation"
+       :coverage-connection="coverageConnection"
+       :coverage-connection-loading="coverageConnectionLoading"
+       :coverage-connection-error="coverageConnectionError"
+       :manual-obstacles="manualObstacles"
+       :manual-obstacle-drawing-enabled="manualObstacleDrawingEnabled"
+       :manual-obstacle-error="manualObstacleError"
       @remove="removeMissionAreaFromMap"
       @clear="clearMissionSelection"
       @download="downloadMission"
@@ -158,6 +199,17 @@ onBeforeUnmount(() => {
       @update-route-waypoints-visible="setRouteWaypointsVisible"
       @update-route-working-polygon-visible="setRouteWorkingPolygonVisible"
       @remove-route="removeRoute"
+      @update-access-start-placement-enabled="setAccessStartPlacementEnabled"
+      @clear-access-start="clearAccessStart"
+      @clear-access-destination="clearAccessDestination"
+      @update-access-entry-placement-enabled="setAccessEntryPlacementEnabled"
+      @clear-access-requested-entry="clearAccessRequestedEntry"
+        @calculate-access="calculateAccess"
+        @connect-coverage="connectCoverage"
+       @remove-access-route="removeAccessRoute"
+       @update-manual-obstacle-drawing-enabled="setManualObstacleDrawingEnabled"
+       @remove-manual-obstacle="removeManualObstacle"
+       @clear-manual-obstacles="clearManualObstacles"
     />
 
     <div

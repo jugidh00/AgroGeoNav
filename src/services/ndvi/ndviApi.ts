@@ -1,6 +1,7 @@
 import type { GeoJSONPolygon } from '../arcgis/missionAreaToGeoJSON';
 
-const NDVI_API_BASE_URL = 'http://127.0.0.1:8000';
+export const NDVI_API_BASE_URL = (import.meta.env.VITE_NDVI_API_BASE_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
+export const NDVI_RASTER_BASE_URL = `${NDVI_API_BASE_URL}/rasters`;
 
 export interface MissionAreaValidationResponse {
   valid: boolean;

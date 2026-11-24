@@ -5,6 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, validator
 
+from api_config import LOCAL_CORS_ORIGINS
+
 from ndvi_service import (
     OpenEoConnectionError,
     NoValidAcquisitionError,
@@ -21,9 +23,7 @@ app = FastAPI(
 # Permitimos llamadas desde la aplicación local
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173"
-    ],
+    allow_origins=LOCAL_CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

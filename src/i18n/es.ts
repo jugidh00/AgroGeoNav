@@ -8,7 +8,7 @@ export const es = {
   mission: {
     title: 'Misión', expand: 'Desplegar misión', collapse: 'Plegar misión',
     selectedCount: '{count} recintos seleccionados',
-    empty: 'Todavía no hay zonas seleccionadas. Dibuja una zona en el mapa, consulta SIGPAC y añade un recinto a la misión.',
+    empty: 'Añade recintos SIGPAC a la misión desde el mapa.',
     waitForNdvi: 'Espera a que finalice el procesamiento NDVI', download: 'Descargar misión',
     downloadGeometry: 'Descargar geometría', clear: 'Limpiar misión', exportFailed: 'No se ha podido exportar la misión.',
     geometryExportFailed: 'No se ha podido exportar la geometría.', removeArea: 'Quitar recinto',
@@ -24,6 +24,38 @@ export const es = {
     loadFailed: 'No se ha podido cargar la cobertura.',
     controls: 'Controles de cobertura', showPath: 'Mostrar recorrido', showWaypoints: 'Mostrar waypoints', showWorkingPolygon: 'Mostrar polígono interior',
     remove: 'Quitar cobertura', statistics: 'Estadísticas de cobertura', waypointCount: 'Waypoints', distance: 'Distancia total', approximate: 'aproximada',
+  },
+  access: {
+    controls: 'Rutas', subtitle: 'Planifica el acceso al recinto', startLabel: 'Inicio', destinationLabel: 'Destino',
+    routeCalculated: 'Ruta calculada', distanceLabel: 'Distancia', remainingSeparationLabel: 'Separación pendiente',
+    placeStart: 'Marcar inicio', cancelStart: 'Cancelar marcado', clearStart: 'Quitar inicio',
+    clearDestination: 'Quitar destino', startSet: 'Punto de inicio marcado.', startMissing: 'Marca un punto de inicio en el mapa.',
+    destinationSet: 'Destino: recinto {reference}.', destinationMissing: 'Elige un recinto de destino.',
+    destinationHelp: 'Abre el popup de un recinto SIGPAC y usa «Elegir como destino de acceso».', chooseDestination: 'Elegir como destino de acceso',
+    calculate: 'Calcular acceso', calculating: 'Calculando acceso...', correctEntry: 'Corregir aproximación', cancelEntry: 'Cancelar corrección', clearCorrection: 'Quitar corrección', removeRoute: 'Quitar ruta de acceso',
+    routeDistance: 'Distancia por red: {distance} m.', remainingSeparation: 'Separación pendiente hasta el recinto: {distance} m.',
+    physicalCheck: 'El ajuste a la red no confirma un paso físico ni valida la ruta para maquinaria.',
+    noApproach: 'No se ha encontrado una aproximación de red aceptable al recinto.', providerUnavailable: 'El proveedor de rutas no está disponible.', calculationFailed: 'No se ha podido calcular el acceso.',
+    obstacleBlocked: 'Los obstáculos bloquean las aproximaciones de red evaluadas. Esto no descarta otras rutas posibles.',
+    localDataUnavailable: 'No se ha podido obtener la red local de caminos.', localLimitsExceeded: 'La búsqueda local excede los límites configurados.', localDisconnected: 'No existe un desvío en la red local cargada tras excluir los obstáculos.',
+    sourceOsrm: 'Procedencia: OSRM.', sourceLocalOsm: 'Procedencia: red local de OpenStreetMap. Revisa visualmente la transitabilidad para maquinaria.',
+    remainingSeparationBlocked: 'La separación pendiente hasta el recinto cruza o toca un obstáculo.', recalculationNeeded: 'Los obstáculos han cambiado. Recalcula el acceso.',
+    alternativesEvaluated: 'OSRM devolvió {count} alternativas; {blocked} quedaron bloqueadas por obstáculos. La búsqueda no es exhaustiva.',
+  },
+  connection: {
+    connect: 'Conectar con cobertura', connecting: 'Conectando cobertura...', missingData: 'Carga una cobertura y calcula el acceso antes de conectar.',
+    missingSource: 'Esta cobertura no incluye su recinto de origen, por lo que no se puede confirmar el destino.', fieldMismatch: 'La cobertura cargada pertenece a otro recinto.',
+    noPath: 'No se ha podido validar un camino contenido entre la entrada y el primer waypoint de cobertura.', interiorValid: 'Enlace interior validado geométricamente: {distance} m.',
+    exteriorPending: 'La aproximación exterior sigue propuesta y pendiente de comprobación física: {distance} m.', exteriorBlocked: 'La aproximación exterior está bloqueada por un obstáculo manual y no queda conectada.', limitation: 'La contención geométrica no acredita transitabilidad física, ancho de vehículo, radio de giro ni holgura.',
+  },
+  obstacles: {
+    title: 'Obstáculos', empty: 'No hay obstáculos manuales.', item: 'Obstáculo {count}', draw: 'Añadir obstáculo', cancelDraw: 'Cancelar dibujo',
+    instruction: 'Dibuja un rectángulo en el mapa para definir un obstáculo. Pulsa Escape para cancelar.', area: 'Superficie: {area} m²',
+    remove: 'Quitar obstáculo', clear: 'Quitar todos', limitation: 'Los obstáculos bloquean rutas y separaciones que los crucen o toquen. No se modelan ancho de vehículo, radio de giro ni holguras.',
+    errors: {
+      empty: 'El obstáculo no contiene una geometría válida.', degenerate: 'El obstáculo debe tener una superficie válida y no degenerada.',
+      selfIntersecting: 'El polígono del obstáculo no puede autointersectarse.', invalid: 'No se ha podido crear el obstáculo.',
+    },
   },
   ndvi: {
     data: 'Datos NDVI', pending: 'NDVI pendiente', processing: 'Procesando Sentinel-2', calculating: 'Calculando NDVI...',
@@ -41,7 +73,7 @@ export const es = {
   },
   layers: {
     selection: 'Zona seleccionada', mission: 'Zona de misión', coverage: 'Cobertura cargada', waypoints: 'Puntos de cobertura', outsideCoverage: 'Tramos de cobertura fuera de la parcela', workingPolygon: 'Polígono interior de trabajo',
-    ndvi: 'NDVI - Recinto {reference}', ndviMask: 'Máscara NDVI - Recinto {reference}',
+    ndvi: 'NDVI - Recinto {reference}', ndviMask: 'Máscara NDVI - Recinto {reference}', obstacles: 'Obstáculos manuales',
   },
   units: { hectares: '{value} ha', slope: '{value} % pendiente', meters: '{value} m', percent: '{value} %', resolution: '{width} × {height} m' },
 } as const;

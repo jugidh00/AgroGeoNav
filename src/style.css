@@ -5,15 +5,15 @@
   --app-surface-muted: #f8fafc;
   --app-text: #0f172a;
   --app-text-muted: #64748b;
-  --app-border: #dbe2ea;
+  --app-border: #e2e8f0;
   --app-selection: #2563eb;
   --app-mission: #312e81;
   --app-ndvi: #15803d;
-  --app-danger: #b42318;
+  --app-danger: #ef4444;
   --app-danger-surface: #fef2f2;
   --app-radius-sm: .5rem;
   --app-radius-md: .75rem;
-  --app-shadow-panel: 0 .3rem 1rem rgb(15 23 42 / 14%);
+  --app-shadow-panel: 0 .25rem 1rem rgb(15 23 42 / 10%);
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;

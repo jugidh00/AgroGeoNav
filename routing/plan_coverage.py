@@ -209,6 +209,17 @@ def coverage_statistics_metadata(distance_m: float | None, coverage_rows: int | 
     return {"distance_m": distance_m, "coverage_rows": coverage_rows}
 
 
+def add_coverage_source_metadata(geojson_path: Path, field: AdaptedField) -> None:
+    """Bind an export to the exact field geometry used to generate it."""
+    geojson = json.loads(geojson_path.read_text(encoding="utf-8"))
+    line = next(feature for feature in geojson["features"] if feature.get("geometry", {}).get("type") == "LineString")
+    line["properties"]["coverage_source"] = {
+        "mission_area_id": field.mission_area_id,
+        "geometry": {"type": "Polygon", "coordinates": [[longitude, latitude] for latitude, longitude in [*field.vertices, field.vertices[0]]]},
+    }
+    geojson_path.write_text(json.dumps(geojson, indent=2) + "\n", encoding="utf-8")
+
+
 def add_containment_metadata(
     geojson_path: Path,
     validation: SegmentValidation,
@@ -499,6 +510,7 @@ def main() -> int:
             distance_m,
             coverage_plan.coverage_rows,
         )
+        add_coverage_source_metadata(published.geojson_path, field)
     except ContainmentRejected as error:
         indices = ", ".join(str(index) for index in error.validation.outside_indices)
         print(

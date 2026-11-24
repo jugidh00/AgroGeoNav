@@ -12,8 +12,7 @@ import {
   NDVI_LAYER_OPACITY,
   NDVI_VALUE_RANGE,
 } from '../../config/ndviStyles';
-
-const NDVI_RASTER_BASE_URL = 'http://127.0.0.1:8000/rasters';
+import { NDVI_RASTER_BASE_URL } from '../ndvi/ndviApi';
 
 
 interface CreateNdviLayerOptions {

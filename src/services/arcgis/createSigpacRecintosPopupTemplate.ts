@@ -8,6 +8,12 @@ export function createSigpacRecintosPopupTemplate() {
         title: 'Añadir a misión',
         icon: 'plus' as const,
       },
+      {
+        type: 'button' as const,
+        id: 'select-access-destination',
+        title: 'Elegir como destino de acceso',
+        icon: 'flag' as const,
+      },
     ],
     content: [
       {
