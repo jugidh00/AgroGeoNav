@@ -1,4 +1,7 @@
 from datetime import datetime, timezone
+from http.client import IncompleteRead
+from io import BytesIO
+import json
 from pathlib import Path
 import unittest
 from unittest.mock import ANY, patch
@@ -71,6 +74,38 @@ class NdviServiceTests(unittest.TestCase):
         self.assertEqual(
             ndvi_service._acquisition_temporal_extent(acquisition),
             ["2026-10-09T10:30:00Z", "2026-10-09T10:30:01Z"],
+        )
+
+    def test_retries_incomplete_stac_response_and_uses_the_next_complete_response(self):
+        response = BytesIO(json.dumps({
+            "features": [
+                {"properties": {"datetime": "2026-10-09T10:30:00Z"}},
+                {"properties": {"datetime": "2026-10-08T10:30:00Z"}},
+            ]
+        }).encode("utf-8"))
+
+        with (
+            patch.object(
+                ndvi_service,
+                "urlopen",
+                side_effect=[IncompleteRead(b"partial", 100), response],
+            ) as urlopen,
+            patch.object(ndvi_service, "sleep") as sleep,
+        ):
+            acquisitions = ndvi_service.find_sentinel_acquisitions(
+                {"type": "Polygon", "coordinates": []},
+                datetime(2026, 10, 1).date(),
+                datetime(2026, 10, 10).date(),
+            )
+
+        self.assertEqual(urlopen.call_count, 2)
+        sleep.assert_called_once_with(1)
+        self.assertEqual(
+            acquisitions,
+            [
+                ndvi_service.SentinelAcquisition(datetime(2026, 10, 9, 10, 30, tzinfo=timezone.utc)),
+                ndvi_service.SentinelAcquisition(datetime(2026, 10, 8, 10, 30, tzinfo=timezone.utc)),
+            ],
         )
 
 

@@ -215,7 +215,7 @@ def add_coverage_source_metadata(geojson_path: Path, field: AdaptedField) -> Non
     line = next(feature for feature in geojson["features"] if feature.get("geometry", {}).get("type") == "LineString")
     line["properties"]["coverage_source"] = {
         "mission_area_id": field.mission_area_id,
-        "geometry": {"type": "Polygon", "coordinates": [[[longitude, latitude] for latitude, longitude in [*field.vertices, field.vertices[0]]]},
+        "geometry": {"type": "Polygon", "coordinates": [[longitude, latitude] for latitude, longitude in [*field.vertices, field.vertices[0]]]},
     }
     geojson_path.write_text(json.dumps(geojson, indent=2) + "\n", encoding="utf-8")
 

@@ -1,8 +1,10 @@
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
+from http.client import IncompleteRead
 import json
 import math
 from pathlib import Path
+from time import sleep
 from typing import Any
 from urllib.error import URLError
 from urllib.request import Request, urlopen
@@ -82,8 +84,19 @@ def find_sentinel_acquisitions(
     )
 
     try:
-        with urlopen(request, timeout=30) as response:
-            features = json.load(response).get("features", [])
+        for attempt, retry_delay in enumerate((0, 1, 2)):
+            if retry_delay:
+                sleep(retry_delay)
+
+            try:
+                with urlopen(request, timeout=30) as response:
+                    features = json.load(response).get("features", [])
+                break
+            except IncompleteRead as error:
+                if attempt == 2:
+                    raise OpenEoProcessingError(
+                        "La respuesta del catálogo STAC de Copernicus se interrumpió tras tres intentos."
+                    ) from error
     except (URLError, OSError, ValueError) as error:
         raise OpenEoProcessingError(
             "No se han podido consultar las adquisiciones Sentinel-2 disponibles."
