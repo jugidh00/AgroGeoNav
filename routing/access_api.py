@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from .access_config import AccessConfig, load_access_config
 from .access_planner import AllNetworkRoutesBlockedError, AccessPlanningError, AccessProviderError, plan_access
-from .coverage_connection import CoverageConnectionError, connect_coverage
+from .coverage_connection import CoverageConnectionError, CoverageFieldMismatchError, connect_coverage
 from .geozigzag_loader import DEFAULT_GEOZIGZAG_PATH, import_geozigzag
 from .local_osm_access import plan_local_osm_access
 from .local_road_graph import LocalRoadGraphDisconnectedError
@@ -174,6 +174,8 @@ def create_app(
                 (request.entry.longitude, request.entry.latitude),
                 (request.firstWaypoint.longitude, request.firstWaypoint.latitude),
             )
+        except CoverageFieldMismatchError as error:
+            raise HTTPException(status_code=422, detail={"code": "coverage-field-mismatch", "message": str(error)}) from error
         except CoverageConnectionError as error:
             raise HTTPException(status_code=422, detail={"code": "coverage-connection-invalid", "message": str(error)}) from error
         return {"coordinates": coordinates, "distanceM": distance_m}

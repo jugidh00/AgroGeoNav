@@ -31,3 +31,19 @@ class CoverageConnectionTests(unittest.TestCase):
             connect_coverage(field, other, (0, 0.005), (0.005, 0.005))
         with self.assertRaisesRegex(CoverageConnectionError, "outside"):
             connect_coverage(field, field, (0, 0), (0.02, 0.005))
+
+    def test_accepts_field_with_sub_centimetre_projection_difference(self):
+        field = polygon([[-5, 42], [-4.99, 42], [-4.99, 42.01], [-5, 42.01], [-5, 42]])
+        rounding_shift = 0.00000001
+        projected_again = polygon([
+            [-5 + rounding_shift, 42 - rounding_shift],
+            [-4.99 + rounding_shift, 42 - rounding_shift],
+            [-4.99 + rounding_shift, 42.01 - rounding_shift],
+            [-5 + rounding_shift, 42.01 - rounding_shift],
+            [-5 + rounding_shift, 42 - rounding_shift],
+        ])
+
+        path, distance = connect_coverage(field, projected_again, (-5, 42), (-4.995, 42.005))
+
+        self.assertEqual(len(path), 2)
+        self.assertGreater(distance, 0)

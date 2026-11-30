@@ -48,6 +48,7 @@ class RoadGraphLoader(Protocol):
 ROAD_FILTER = '["highway"~"primary|secondary|tertiary|unclassified|residential|service|track"]'
 ROAD_POLICY_VERSION = "agricultural-access-v1"
 _CACHE_LOCK = threading.Lock()
+_MEMORY_CACHE_MAX_GRAPHS = 4
 LOGGER = logging.getLogger(__name__)
 
 
@@ -78,14 +79,35 @@ class OSMRoadGraphCache:
         self.max_cache_bytes = max_cache_bytes
         self.overpass_url = overpass_url.rstrip("/")
         self.max_retries = max_retries
+        self._memory_cache: dict[tuple[float, float, float, float], RoadGraphLoad] = {}
 
     def load(self, bbox: tuple[float, float, float, float]) -> RoadGraphLoad:
         self._validate_bbox(bbox)
         with _CACHE_LOCK:
+            in_memory = self._load_from_memory(bbox)
+            if in_memory is not None:
+                return in_memory
             cached = self._load_cached(bbox)
-            if cached is not None:
-                return cached
-            return self._download_and_store(bbox)
+            loaded = cached if cached is not None else self._download_and_store(bbox)
+            self._store_in_memory(loaded)
+            return loaded
+
+    def _load_from_memory(self, bbox: tuple[float, float, float, float]) -> RoadGraphLoad | None:
+        candidates = [
+            loaded for cached_bbox, loaded in self._memory_cache.items()
+            if _covers(cached_bbox, bbox)
+        ]
+        if not candidates:
+            return None
+        return min(
+            candidates,
+            key=lambda loaded: (loaded.bbox[2] - loaded.bbox[0]) * (loaded.bbox[3] - loaded.bbox[1]),
+        )
+
+    def _store_in_memory(self, loaded: RoadGraphLoad) -> None:
+        self._memory_cache[loaded.bbox] = loaded
+        while len(self._memory_cache) > _MEMORY_CACHE_MAX_GRAPHS:
+            self._memory_cache.pop(next(iter(self._memory_cache)))
 
     @staticmethod
     def _validate_bbox(bbox: tuple[float, float, float, float]) -> None:

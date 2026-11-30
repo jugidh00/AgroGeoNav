@@ -9,10 +9,22 @@ from unittest.mock import patch
 import requests
 
 from routing.access_config import load_access_config
-from routing.osm_road_cache import LocalRoadDataError, OSMRoadGraphCache
+from routing.osm_road_cache import LocalRoadDataError, OSMRoadGraphCache, RoadGraphLoad
 
 
 class OSMRoadGraphCacheTests(unittest.TestCase):
+    def test_reuses_an_in_memory_graph_that_covers_the_requested_extent(self):
+        outer_bbox = (-5.58, 42.592, -5.574, 42.598)
+        inner_bbox = (-5.579, 42.593, -5.575, 42.597)
+        loaded = RoadGraphLoad(graph=SimpleNamespace(), source="local-osm-cache", downloaded_at="2026-01-01T00:00:00+00:00", bbox=outer_bbox)
+        with tempfile.TemporaryDirectory() as cache_dir:
+            cache = OSMRoadGraphCache(cache_dir, 50_000, 30)
+            with patch.object(cache, "_load_cached", return_value=loaded) as load_cached:
+                self.assertIs(cache.load(outer_bbox), loaded)
+                self.assertIs(cache.load(inner_bbox), loaded)
+
+        load_cached.assert_called_once_with(outer_bbox)
+
     def test_rounds_up_decimal_timeout_in_real_osmnx_overpass_settings(self):
         import osmnx as ox
         from osmnx._overpass import _make_overpass_settings

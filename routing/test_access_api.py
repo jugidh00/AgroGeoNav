@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from fastapi import HTTPException
 
-from routing.access_api import AccessRequest, create_app
+from routing.access_api import AccessRequest, CoverageConnectionRequest, create_app
 from routing.access_config import AccessConfig
 
 
@@ -54,6 +54,22 @@ class AccessApiTests(unittest.TestCase):
         self.assertEqual(raised.exception.status_code, 503)
         self.assertIn("offline", raised.exception.detail)
         self.assertNotIn("OSRM request failed: OSRM request failed", raised.exception.detail)
+
+    def test_reports_coverage_geometry_mismatch_with_field_mismatch_code(self):
+        app = create_app(CONFIG, Provider())
+        endpoint = next(route.endpoint for route in app.routes if route.path == "/coverage-connection")
+        other_field = {"type": "Polygon", "coordinates": [[[-5.011, 42.0], [-5.009, 42.0], [-5.009, 42.002], [-5.011, 42.002], [-5.011, 42.0]]]}
+
+        with self.assertRaises(HTTPException) as raised:
+            endpoint(CoverageConnectionRequest(
+                destination=DESTINATION,
+                coverageSource=other_field,
+                entry={"longitude": -5.001, "latitude": 42.0},
+                firstWaypoint={"longitude": -5.0, "latitude": 42.001},
+            ))
+
+        self.assertEqual(raised.exception.status_code, 422)
+        self.assertEqual(raised.exception.detail["code"], "coverage-field-mismatch")
 
 
 if __name__ == "__main__":

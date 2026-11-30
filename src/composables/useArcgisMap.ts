@@ -292,7 +292,8 @@ export function useArcgisMap() {
             let route: ReturnType<typeof parseGeoZigZagRouteGeoJSON>;
             try {
                 route = parseGeoZigZagRouteGeoJSON(JSON.parse(source) as unknown);
-            } catch {
+            } catch (parseError) {
+                console.error('Coverage GeoJSON validation failed:', parseError);
                 throw new Error(t('coverage.loadFailed'));
             }
 
