@@ -1,70 +1,134 @@
-# ArcGIS Leon
+# AgroGeoNav
 
-Aplicacion cartografica desarrollada con Vue 3, TypeScript, Vite y ArcGIS Maps SDK for JavaScript.
+Visor cartográfico para preparar misiones agrícolas a partir de recintos
+SIGPAC. Permite localizar y seleccionar parcelas, consultar su información,
+analizar su vigor vegetal con NDVI y preparar datos para la planificación de
+acceso y cobertura.
 
-## Funcionalidades actuales
+Está desarrollado con **Vue 3**, **TypeScript**, **Vite** y **ArcGIS Maps SDK
+for JavaScript**.
 
-- Visualizacion de mapa y mapa base de ArcGIS.
-- Seleccion espacial mediante poligono o rectangulo.
-- Consultas dinamicas de recintos a SIGPAC a partir de la zona seleccionada.
-- Filtrado espacial de los recintos recuperados.
-- Enriquecimiento de atributos mediante el servicio `recinfoparc`.
-- Visualizacion tematica por uso SIGPAC, con popup y leyenda.
-- Creacion temporal de obstaculos manuales poligonales, con superficie en m² y eliminacion individual o total. Bloquean las rutas OSRM y las separaciones pendientes que los cruzan o tocan.
+## Funcionalidades principales
 
-Los obstáculos se mantienen solo durante la sesión actual del visor y se envían como una instantánea al calcular el acceso. No generan desvíos: se descartan las rutas OSRM que los cruzan o tocan y se avisa si la separación pendiente hasta el recinto está bloqueada. No afectan a la cobertura GeoZigZag. No se modelan ancho de vehículo, radio de giro ni holguras.
+- **Consulta de recintos SIGPAC:** selección por rectángulo o polígono,
+  consulta espacial, filtrado y visualización temática por uso SIGPAC.
+- **Información de parcela:** popup con los atributos del recinto y datos
+  enriquecidos mediante el servicio `recinfoparc`.
+- **Misión agrícola:** añade uno o varios recintos a una misión, que se
+  conserva localmente en el navegador y se puede exportar como `mission.json`
+  o como geometría `field.geojson`.
+- **Análisis NDVI:** calcula y muestra estadísticas y rásteres NDVI de
+  Sentinel-2 para los recintos seleccionados.
+- **Acceso al recinto:** propone una aproximación por la red viaria mediante
+  OSRM y, cuando es necesario, una red local de OpenStreetMap.
+- **Obstáculos manuales:** permite dibujar polígonos temporales y descarta las
+  rutas de acceso que los cruzan o tocan.
+- **Cobertura GeoZigZag:** carga recorridos de cobertura generados
+  externamente, mostrando trazado, waypoints, polígono de trabajo y
+  estadísticas.
+- **Interfaz bilingüe:** disponible en español e inglés; la preferencia de
+  idioma se guarda en el navegador.
 
-## Routing GeoZigZag
+## Puesta en marcha
 
-El flujo completo es:
+### 1. Configurar el mapa
 
-1. Selecciona un recinto SIGPAC y usa «Descargar geometría» para obtener `field.geojson`.
-2. Desde la raíz del repositorio, genera la cobertura:
+Crea un archivo `.env` en la raíz del proyecto:
+
+```env
+VITE_ARCGIS_API_KEY=tu_clave_de_arcgis
+```
+
+Sin esta clave, el visor se inicia, pero no carga el mapa base de ArcGIS.
+
+### 2. Iniciar el frontend
+
+```powershell
+npm install
+npm run dev
+```
+
+La aplicación se abrirá en la dirección indicada por Vite.
+
+## Servicios opcionales
+
+El frontend funciona de forma independiente, pero el cálculo NDVI y el acceso
+por carretera requieren sus respectivos servicios Python.
+
+### Servicio NDVI
+
+Desde la carpeta `sentinel_ndvi`, crea el entorno, instala las dependencias e
+inicia la API:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn api:app --reload --port 8000
+```
+
+Por defecto, el frontend busca este servicio en `http://127.0.0.1:8000`. Se
+puede cambiar mediante `VITE_NDVI_API_BASE_URL`.
+
+### Servicio de acceso por carretera
+
+Desde la raíz del repositorio:
+
+```powershell
+py -m venv .\routing\.venv
+.\routing\.venv\Scripts\python.exe -m pip install -r .\routing\requirements.txt
+.\routing\.venv\Scripts\python.exe -m routing.run_access_api
+```
+
+Por defecto se publica en `http://127.0.0.1:8001`. Para otra dirección, define
+`VITE_ACCESS_ROUTING_BASE_URL` antes de iniciar Vite.
+
+## Flujo de uso
+
+1. Selecciona una zona del mapa con la herramienta de rectángulo o polígono.
+2. Consulta los recintos SIGPAC resultantes y añade los que necesites a la
+   misión.
+3. Espera al cálculo NDVI si está habilitado y revisa la información de cada
+   recinto.
+4. Descarga `mission.json` para la misión completa o `field.geojson` para su
+   geometría.
+5. Si necesitas una ruta de acceso, selecciona el recinto destino, marca un
+   punto de inicio y calcula el acceso.
+6. Para inspeccionar una cobertura, carga en el panel **Misión** un
+   `route.geojson` generado con GeoZigZag.
+
+## Generar una cobertura GeoZigZag
+
+La planificación se ejecuta fuera del visor. Tras descargar `field.geojson`,
+genera la cobertura desde la raíz del repositorio:
 
 ```powershell
 .\routing\.venv\Scripts\python.exe .\routing\plan_coverage.py --field "RUTA_A_FIELD.GEOJSON" --row-spacing-m 4 --point-spacing-m 2
 ```
 
-El margen interior predeterminado es 1 m; puede modificarse con `--inner-margin-m`. Una ejecución correcta crea `routing/outputs/coverage/run-<uuid>/route.geojson` y `waypoints_wgs84.yaml`. Si falla la contención, crea solo `routing/outputs/diagnostics/rejected-route-<uuid>/rejected_route.geojson`.
+Una ejecución correcta crea `route.geojson` y `waypoints_wgs84.yaml` en
+`routing/outputs/coverage/`. El visor puede cargar el GeoJSON resultante, pero
+no genera ni descarga recorridos por sí mismo.
 
-3. En el panel «Misión», pulsa «Cargar cobertura» y selecciona el `route.geojson` o el `rejected_route.geojson` generado. El archivo se lee solo en el navegador y debe pesar como máximo 5 MiB.
+El planificador requiere una copia compatible de
+[GeoZigZag](https://github.com/luispri2001/GeoZigZag) como repositorio hermano
+de `arcgis-leon`.
 
-Solo se conserva una cobertura cargada. Los controles permiten mostrar u ocultar el recorrido, los waypoints y, si existe, el `working_polygon`; «Quitar cobertura» limpia exclusivamente la cobertura y conserva los recintos y las capas NDVI. La leyenda refleja las capas visibles. Las estadísticas muestran el número de waypoints y la distancia total, incluidos conectores. En archivos antiguos sin estadísticas, la distancia se estima mediante haversine y se marca como aproximada.
+## Limitaciones importantes
 
-Una cobertura `contained` declara que sus segmentos fueron validados dentro del recinto original. Un diagnóstico `outside` resalta en rojo los segmentos exteriores. Un archivo antiguo sin `containment` se muestra como legado y no se presenta como validado. `working_polygon` es opcional, por lo que los archivos anteriores siguen siendo compatibles.
+- Una ruta de acceso representa la red devuelta por OSRM u OpenStreetMap. La
+  separación discontinua hasta el recinto no valida un paso físico.
+- Los obstáculos solo viven durante la sesión actual y sirven para rechazar
+  recorridos; no se calculan desvíos a su alrededor.
+- La validación de cobertura es geométrica. No modela anchura del vehículo,
+  radio de giro, holguras, terreno, derechos de paso ni viabilidad para
+  maquinaria.
+- Los datos SIGPAC proceden de FEGA y se usan bajo **CC BY 4.0**.
 
-GeoJSON y YAML se generan desde Python; el visor no ofrece descargas. `npm run dev` inicia solo el frontend y no ejecuta el planificador. La contención es geométrica: no comprueba obstáculos, ancho del vehículo, radio de giro, terreno ni la capacidad física de un robot para seguir la ruta. Consulta [routing/README.md](routing/README.md) para el contrato y diagnóstico detallados.
-
-## Acceso por red
-
-Con un inicio y un recinto destino, el panel puede solicitar una aproximación a
-la red OSRM al servicio independiente de `routing/`. Inícialo antes de usarlo
-desde la raíz de `arcgis-leon`:
+## Comandos disponibles
 
 ```powershell
-.\routing\.venv\Scripts\python.exe -m pip install -r .\routing\requirements.txt
-.\routing\.venv\Scripts\python.exe -m routing.run_access_api
-```
-
-La ruta continua corresponde solo a la red devuelta por OSRM. Si su extremo no
-coincide con el borde del recinto, el visor muestra la separación restante con
-línea discontinua; no afirma que exista un paso físico ni que el recorrido sea
-válido para maquinaria agrícola. La documentación de límites, selección de
-candidatos y variables configurables está en [routing/README.md](routing/README.md).
-
-El servicio usa el almacén de certificados nativo del sistema para sus
-peticiones HTTPS. Esto mantiene la validación TLS cuando el equipo tiene una
-CA corporativa o de antivirus instalada; no desactives la verificación TLS ni
-cambies el proveedor a HTTP como alternativa.
-
-## Idioma
-
-Usa el selector `ES` / `EN` situado debajo de las herramientas de selección, en la esquina superior derecha del visor, para cambiar los textos de la interfaz entre español e inglés. La elección se guarda localmente y se aplica sin reiniciar el mapa ni eliminar la selección, las capas NDVI o la cobertura cargada. Las traducciones del frontend están en `src/i18n/es.ts` y `src/i18n/en.ts`; al añadir un texto, incorpora la misma clave agrupada por funcionalidad en ambos archivos.
-
-## Comandos
-
-```bash
-npm install
-npm run dev
-npm run build
+npm run dev      # Desarrollo
+npm run build    # Comprobación de tipos y compilación de producción
+npm run test     # Pruebas unitarias
+npm run preview  # Vista previa de la compilación
 ```
